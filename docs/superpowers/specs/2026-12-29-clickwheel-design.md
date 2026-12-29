@@ -18,11 +18,14 @@ An Android app that plays music files stored on the phone and looks and behaves 
 - Music: Playlists, Artists, Albums, Songs, Folders. Each leads to lists of songs.
 - Album: cover header above its tracks.
 - Now Playing: cover, title, artist, album, position in queue, progress. The wheel changes volume; the middle button switches the wheel to seeking and back.
-- Settings: Theme, Appearance (System, Light, Dark), Full Screen, Shuffle, Repeat, Clicker, Haptics. All persist.
-- Theme: Blue, Green, Pink, Silver, Orange. Scrolling previews live, select keeps, MENU or Android back restores the previous color.
+- Settings: Theme, Appearance (System, Light, Dark), Style (Simple, Classic), Full Screen, Shuffle, Repeat, Clicker, Haptics. All persist.
+- Theme: Blue, Green, Pink, Silver, Orange, Black. Scrolling previews live, select keeps, MENU or Android back restores the previous color.
 
 ## Dark mode
 Approved 2026-12-29 from `mockups/dark.html`. Dark display, charcoal wheel and a deeper version of each body color. Follows the phone's setting unless Appearance says otherwise.
+
+## Styles
+Simple is look B. Classic is look C from `mockups/ipod.html`: a cover beside short menus, Cover Flow in the Music menu, and a tilted, reflected cover on Now Playing. Any body color works with either. Black keeps a black wheel in light mode.
 
 ## Input
 - Drag around the wheel: one step per 17 degrees, clockwise moves down. Lists do not wrap.
@@ -58,7 +61,7 @@ Light tick per row, volume or seek step. Firmer tick for button presses. No tick
 - Original icon and name ("Clickwheel" is a placeholder). No Apple names or artwork in the app.
 
 ## Not included
-Looks A and C, Cover Flow, streaming, tag editing, equalizer, tablet-specific layout, named playlist creation.
+Look A, streaming, tag editing, equalizer, tablet-specific layout, named playlist creation.
 
 ## Left to the builder
 Package name, module and class structure, dependency versions, exact timings.

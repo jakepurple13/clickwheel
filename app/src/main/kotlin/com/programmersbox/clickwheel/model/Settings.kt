@@ -6,6 +6,7 @@ enum class ThemeColor(val label: String, val argb: Long, val darkArgb: Long) {
   Pink("Pink", 0xFFE0709C, 0xFF6D2C48),
   Silver("Silver", 0xFFC3C7CB, 0xFF3F444A),
   Orange("Orange", 0xFFEE8B3A, 0xFF7D4316),
+  Black("Black", 0xFF33363B, 0xFF17181A),
 }
 
 enum class Repeat(val label: String) {
@@ -25,9 +26,18 @@ enum class Appearance(val label: String) {
   fun next(): Appearance = entries[(ordinal + 1) % entries.size]
 }
 
+/** Classic adds covers beside the menus, Cover Flow, and a tilted cover on Now Playing. */
+enum class Style(val label: String) {
+  Simple("Simple"),
+  Classic("Classic");
+
+  fun next(): Style = entries[(ordinal + 1) % entries.size]
+}
+
 data class Settings(
   val theme: ThemeColor = ThemeColor.Blue,
   val appearance: Appearance = Appearance.System,
+  val style: Style = Style.Simple,
   /** Hides the status and navigation bars. */
   val fullScreen: Boolean = true,
   val shuffle: Boolean = false,

@@ -93,6 +93,7 @@ class IpodState(
       }
       Action.ShuffleAll -> vm.library?.songs?.randomOrNull()?.let { open(Route.Deal(it.id)) } ?: open(Route.Songs)
       Action.CycleAppearance -> vm.update { it.copy(appearance = it.appearance.next()) }
+      Action.CycleStyle -> vm.update { it.copy(style = it.style.next()) }
       Action.ToggleFullScreen -> vm.update { it.copy(fullScreen = !it.fullScreen) }
       Action.ToggleShuffle -> vm.update { it.copy(shuffle = !it.shuffle) }
       Action.CycleRepeat -> vm.update { it.copy(repeat = it.repeat.next()) }

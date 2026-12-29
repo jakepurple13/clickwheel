@@ -8,6 +8,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.programmersbox.clickwheel.model.Appearance
 import com.programmersbox.clickwheel.model.Repeat
 import com.programmersbox.clickwheel.model.Settings
+import com.programmersbox.clickwheel.model.Style
 import com.programmersbox.clickwheel.model.ThemeColor
 import kotlinx.coroutines.flow.first
 
@@ -16,6 +17,7 @@ private val Context.store by preferencesDataStore("settings")
 class SettingsStore(private val context: Context) {
   private val theme = stringPreferencesKey("theme")
   private val appearance = stringPreferencesKey("appearance")
+  private val style = stringPreferencesKey("style")
   private val fullScreen = booleanPreferencesKey("full_screen")
   private val shuffle = booleanPreferencesKey("shuffle")
   private val repeat = stringPreferencesKey("repeat")
@@ -29,6 +31,7 @@ class SettingsStore(private val context: Context) {
     return Settings(
       theme = ThemeColor.entries.firstOrNull { it.name == saved[theme] } ?: default.theme,
       appearance = Appearance.entries.firstOrNull { it.name == saved[appearance] } ?: default.appearance,
+      style = Style.entries.firstOrNull { it.name == saved[style] } ?: default.style,
       fullScreen = saved[fullScreen] ?: default.fullScreen,
       shuffle = saved[shuffle] ?: default.shuffle,
       repeat = Repeat.entries.firstOrNull { it.name == saved[repeat] } ?: default.repeat,
@@ -42,6 +45,7 @@ class SettingsStore(private val context: Context) {
     context.store.edit {
       it[theme] = settings.theme.name
       it[appearance] = settings.appearance.name
+      it[style] = settings.style.name
       it[fullScreen] = settings.fullScreen
       it[shuffle] = settings.shuffle
       it[repeat] = settings.repeat.name

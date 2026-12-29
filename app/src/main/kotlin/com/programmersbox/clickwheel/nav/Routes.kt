@@ -13,6 +13,7 @@ sealed interface Route : NavKey {
   @Serializable data object Playlists : Route { override val title get() = "Playlists" }
   @Serializable data object Artists : Route { override val title get() = "Artists" }
   @Serializable data object Albums : Route { override val title get() = "Albums" }
+  @Serializable data object CoverFlow : Route { override val title get() = "Cover Flow" }
   @Serializable data object Songs : Route { override val title get() = "Songs" }
   @Serializable data object Folders : Route { override val title get() = "Folders" }
   @Serializable data object OnTheGo : Route { override val title get() = "On-The-Go" }

@@ -55,7 +55,10 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import com.programmersbox.clickwheel.IpodState
+import com.programmersbox.clickwheel.model.Style
 import com.programmersbox.clickwheel.nav.Route
+import com.programmersbox.clickwheel.nav.isSplitMenu
+import com.programmersbox.clickwheel.nav.previewAlbum
 import com.programmersbox.clickwheel.nav.usesTallRows
 
 val DisplayWidth = 290.dp
@@ -116,10 +119,18 @@ private fun Screen(route: Route, state: IpodState) {
       Column(Modifier.fillMaxSize().background(LocalPalette.current.screen)) {
         if (route is Route.AlbumSongs) AlbumHeader(route, state)
         when {
-          rows.isNotEmpty() -> RowList(
-            rows, state.selected(route), route.usesTallRows(), vm.player.now.songId, vm.player.now.isPlaying,
-            vm.settings?.theme, state.flash, state::tap,
-          )
+          rows.isNotEmpty() && route == Route.CoverFlow -> CoverFlow(rows, state.selected(route), state::tap)
+          rows.isNotEmpty() -> Row(Modifier.fillMaxSize()) {
+            val selected = state.selected(route)
+            RowList(
+              rows, selected, route.usesTallRows(), vm.player.now.songId, vm.player.now.isPlaying,
+              vm.settings?.theme, state.flash, state::tap, Modifier.weight(1f),
+            )
+            if (vm.settings?.style == Style.Classic && route.isSplitMenu()) {
+              val album = vm.library?.let { previewAlbum(route, selected, rows.getOrNull(selected), it, vm.player.now.songId) }
+              MenuPreview(album, Modifier.weight(1f))
+            }
+          }
           vm.library == null -> Message("Looking for music", "This takes a moment the first time.")
           route == Route.OnTheGo -> Message("No songs yet", "Hold the middle button on any song to add it here.")
           else -> Message("No music found", "Copy audio files to this phone, then press the middle button to look again.")

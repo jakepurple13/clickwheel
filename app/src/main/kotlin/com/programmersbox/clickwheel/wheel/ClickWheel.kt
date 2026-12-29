@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -63,6 +64,8 @@ fun ClickWheel(
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalPalette.current
+  // Deep body colors would barely show against a dark wheel.
+  val glowColor by rememberUpdatedState(if (bodyColor.luminance() < 0.12f) Color(0xFF78B9FF) else bodyColor)
   val scroll by rememberUpdatedState(onScroll)
   val press by rememberUpdatedState(onPress)
   val tracker = remember { WheelTracker() }
@@ -94,7 +97,7 @@ fun ClickWheel(
         if (glow > 0f) {
           val radius = 65.dp.toPx()
           drawCircle(
-            Brush.radialGradient(listOf(bodyColor.copy(alpha = 0.6f * glow), Color.Transparent), finger, radius),
+            Brush.radialGradient(listOf(glowColor.copy(alpha = 0.6f * glow), Color.Transparent), finger, radius),
             radius, finger,
           )
         }

@@ -44,6 +44,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -56,6 +57,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.programmersbox.clickwheel.IpodState
 import com.programmersbox.clickwheel.model.Song
+import com.programmersbox.clickwheel.model.Style
 import kotlinx.coroutines.delay
 
 @Composable
@@ -65,16 +67,23 @@ fun NowPlayingScreen(state: IpodState) {
   if (song == null) return Message("Nothing is playing", "Choose a song from Music.")
   val direction = state.skipDirection
 
-  Box(Modifier.fillMaxSize().background(LocalPalette.current.screen)) {
+  val classic = state.vm.settings?.style == Style.Classic
+  val palette = LocalPalette.current
+  val backdrop = if (classic) Brush.verticalGradient(0.5f to palette.screen, 1f to palette.preview.second) else SolidColor(palette.screen)
+
+  Box(Modifier.fillMaxSize().background(backdrop)) {
     // The cover rests a little smaller while paused and pops up when playing.
     val scale by animateFloatAsState(if (now.isPlaying) 1f else 0.9f, spring(0.45f, 380f), label = "cover")
     AnimatedContent(
-      song.albumId, Modifier.offset(12.dp, 22.dp).size(112.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+      song.albumId, Modifier.offset(if (classic) 14.dp else 12.dp, if (classic) 14.dp else 22.dp).graphicsLayer { scaleX = scale; scaleY = scale },
       transitionSpec = { skip(direction) }, label = "cover",
-    ) { Cover(it, Modifier.sharedCover(it).shadow(3.dp).size(112.dp)) }
+    ) {
+      if (classic) ReflectedCover(it, 118.dp, coverModifier = Modifier.sharedCover(it), tilt = arrivingTilt(16f))
+      else Cover(it, Modifier.sharedCover(it).shadow(3.dp).size(112.dp))
+    }
 
     AnimatedContent(
-      song, Modifier.padding(start = 136.dp, end = 8.dp, top = 26.dp).fillMaxWidth(),
+      song, Modifier.padding(start = if (classic) 144.dp else 136.dp, end = 8.dp, top = 26.dp).fillMaxWidth(),
       transitionSpec = { skip(direction) }, contentKey = Song::id, label = "song",
     ) { shown ->
       Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {

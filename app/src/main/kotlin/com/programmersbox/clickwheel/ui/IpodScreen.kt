@@ -55,9 +55,10 @@ fun IpodScreen(state: IpodState) {
     Appearance.Light -> false
     Appearance.Dark -> true
   }
-  val color = (state.vm.previewTheme ?: settings.theme).color(dark)
-  val palette = animatedPalette(dark)
-  SystemBars(settings.fullScreen, dark)
+  val theme = state.vm.previewTheme ?: settings.theme
+  val color = theme.color(dark)
+  val palette = animatedPalette(theme, dark)
+  SystemBars(settings.fullScreen, theme.isDarkBody(dark))
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
     val scale = minOf(maxWidth.value / DesignWidth, maxHeight.value / DesignHeight)

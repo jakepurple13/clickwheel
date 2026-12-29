@@ -4,10 +4,12 @@ import com.programmersbox.clickwheel.model.Appearance
 import com.programmersbox.clickwheel.model.Library
 import com.programmersbox.clickwheel.model.Settings
 import com.programmersbox.clickwheel.model.Song
+import com.programmersbox.clickwheel.model.Style
 import com.programmersbox.clickwheel.model.ThemeColor
 import com.programmersbox.clickwheel.nav.Action
 import com.programmersbox.clickwheel.nav.Route
 import com.programmersbox.clickwheel.nav.buildRows
+import com.programmersbox.clickwheel.nav.previewAlbum
 import com.programmersbox.clickwheel.nav.scrollOffset
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -20,9 +22,21 @@ class MenuTest {
     assertEquals(ThemeColor.entries.map { Action.PickTheme(it) }, rows(Route.Theme).map { it.action })
 
   @Test fun settingsShowCurrentValues() = assertEquals(
-    listOf("Pink", "Dark", "On", "Off", "Off", "On", "Off"),
+    listOf("Pink", "Dark", "Simple", "On", "Off", "Off", "On", "Off"),
     rows(Route.Settings, Settings(theme = ThemeColor.Pink, appearance = Appearance.Dark, haptics = false)).map { it.value },
   )
+
+  @Test fun coverFlowAppearsOnlyInClassic() {
+    assertEquals("Playlists", rows(Route.Music).first().label)
+    assertEquals("Cover Flow", rows(Route.Music, Settings(style = Style.Classic)).first().label)
+  }
+
+  @Test fun menuCoversMatchTheirRow() {
+    fun preview(route: Route, i: Int, playing: Long? = null) = previewAlbum(route, i, rows(route)[i], library, playing)
+    assertEquals(20L, preview(Route.Main, 3, playing = 2))
+    assertEquals(true, preview(Route.Main, 3) in listOf(10L, 20L, 30L))
+    assertEquals(null, previewAlbum(Route.Main, 0, rows(Route.Main)[0], Library(emptyList()), null))
+  }
 
   @Test fun artistWithOneAlbumOpensItDirectly() = assertEquals(
     listOf(Action.Go(Route.AlbumSongs(10, "One")), Action.Go(Route.ArtistAlbums("Bob"))),
