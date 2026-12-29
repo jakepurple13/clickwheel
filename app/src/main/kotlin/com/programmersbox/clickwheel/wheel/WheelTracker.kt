@@ -27,6 +27,11 @@ class WheelTracker(private val degreesPerStep: Float = 17f) {
     lastTime = timeMs
   }
 
+  /** Continues the same turn from another place, such as where a second finger is. */
+  fun follow(x: Float, y: Float) {
+    last = angle(x, y)
+  }
+
   /** Returns whole steps turned since the previous call; positive is clockwise. */
   fun move(x: Float, y: Float, timeMs: Long): Int {
     val now = angle(x, y)
@@ -44,8 +49,8 @@ class WheelTracker(private val degreesPerStep: Float = 17f) {
     return steps
   }
 
-  /** The button under the finger, or null when the finger turned the wheel instead of tapping. */
-  fun up(): WheelButton? = if (travelled >= TAP_SLOP_DEGREES) null else buttonAt(last)
+  /** The button under a lifted finger, or null when the wheel was turned instead of tapped. */
+  fun tap(x: Float, y: Float): WheelButton? = if (travelled >= TAP_SLOP_DEGREES) null else buttonAt(x, y)
 
   companion object {
     const val TAP_SLOP_DEGREES = 8f

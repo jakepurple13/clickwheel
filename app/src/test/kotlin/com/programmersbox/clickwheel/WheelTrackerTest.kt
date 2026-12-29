@@ -29,13 +29,20 @@ class WheelTrackerTest {
   @Test fun tapFindsTheButton() {
     for ((deg, button) in listOf(-90 to WheelButton.Menu, 0 to WheelButton.Next, 90 to WheelButton.PlayPause, 180 to WheelButton.Previous)) {
       wheel.down(x(deg), y(deg), 0)
-      assertEquals(button, wheel.up())
+      assertEquals(button, wheel.tap(x(deg), y(deg)))
     }
   }
 
   @Test fun dragEndingOnAButtonDoesNotPressIt() {
     drag(0, 90)
-    assertNull(wheel.up())
+    assertNull(wheel.tap(x(90), y(90)))
+  }
+
+  @Test fun anotherFingerCarriesOnWithoutAJump() {
+    assertEquals(5, drag(0, 90))
+    wheel.follow(x(200), y(200))
+    assertEquals(0, wheel.move(x(205), y(205), 400))
+    assertEquals(1, wheel.move(x(222), y(222), 416))
   }
 
   @Test fun longListsSpeedUpOnlyWhenSpunFast() {

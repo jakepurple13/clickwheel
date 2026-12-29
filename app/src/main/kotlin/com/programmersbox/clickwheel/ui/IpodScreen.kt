@@ -39,6 +39,7 @@ import com.programmersbox.clickwheel.model.Appearance
 import com.programmersbox.clickwheel.nav.Route
 import com.programmersbox.clickwheel.wheel.ClickWheel
 import com.programmersbox.clickwheel.wheel.WheelSize
+import com.programmersbox.clickwheel.wheel.WheelTouchSize
 import com.programmersbox.clickwheel.wheel.rememberFeedback
 import kotlin.math.hypot
 
@@ -89,7 +90,7 @@ fun IpodScreen(state: IpodState) {
           onPress = state::press,
           onSelect = state::select,
           onHold = state::hold,
-          modifier = Modifier.align(Alignment.TopCenter).offset(y = wheelY),
+          modifier = Modifier.align(Alignment.TopCenter).offset(y = wheelY - (WheelTouchSize - WheelSize) / 2),
         )
       }
     }

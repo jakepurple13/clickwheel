@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,13 +25,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -64,6 +70,7 @@ fun ClickWheel(
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalPalette.current
+  val exclusion = with(LocalDensity.current) { ExclusionHeight.toPx() }
   // Deep body colors would barely show against a dark wheel.
   val glowColor by rememberUpdatedState(if (bodyColor.luminance() < 0.12f) Color(0xFF78B9FF) else bodyColor)
   val scroll by rememberUpdatedState(onScroll)
@@ -84,55 +91,75 @@ fun ClickWheel(
 
   Box(
     modifier
-      .size(WheelSize)
-      .graphicsLayer {
-        rotationX = tiltX
-        rotationY = tiltY
-        cameraDistance = 14f * density
-      }
-      .clip(CircleShape)
-      .background(Brush.verticalGradient(palette.wheel.toList()))
-      .border(1.dp, palette.wheelEdge, CircleShape)
-      .drawBehind {
-        if (glow > 0f) {
-          val radius = 65.dp.toPx()
-          drawCircle(
-            Brush.radialGradient(listOf(glowColor.copy(alpha = 0.6f * glow), Color.Transparent), finger, radius),
-            radius, finger,
-          )
-        }
+      .size(WheelTouchSize)
+      // Scrolling near the screen edge must not turn into the phone's back swipe. Android honors only
+      // a limited height per edge, so cover just the part where the wheel comes close.
+      .systemGestureExclusion {
+        val middle = it.size.height / 2f
+        val reach = exclusion / 2
+        Rect(0f, middle - reach, it.size.width.toFloat(), middle + reach)
       }
       .pointerInput(Unit) {
-        val center = Offset(size.width / 2f, size.height / 2f)
+        val middle = Offset(size.width / 2f, size.height / 2f)
+        val edge = WheelSize.toPx() / 2
+        val hub = CenterSize.toPx() / 2
+        val inset = middle - Offset(edge, edge)
         awaitEachGesture {
-          val down = awaitFirstDown()
-          val start = down.position - center
-          if (start.getDistance() > center.x) return@awaitEachGesture
-          tracker.down(start.x, start.y, down.uptimeMillis)
-          finger = down.position
-          touching = true
-          pressed = WheelTracker.buttonAt(start.x, start.y)
+          // The middle button consumes its own touches, but a drag that leaves it still turns the wheel.
+          val first = awaitFirstDown(requireUnconsumed = false)
+          val start = first.position - middle
+          if (start.getDistance() > size.width / 2f) return@awaitEachGesture
+          tracker.down(start.x, start.y, first.uptimeMillis)
+          // The finger that may still turn out to be tapping a button.
+          var tapping: PointerId? = null
+          fun landed(change: PointerInputChange) {
+            val at = change.position - middle
+            tapping = change.id.takeIf { at.getDistance() in hub..edge }
+            if (tapping != null) pressed = WheelTracker.buttonAt(at.x, at.y)
+          }
+          landed(first)
+          finger = first.position - inset
+          touching = tapping != null
           try {
             while (true) {
-              val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-              if (!change.pressed) {
-                tracker.up()?.let {
-                  feedback.press()
-                  press(it)
+              val changes = awaitPointerEvent().changes
+              changes.firstOrNull { it.changedToDownIgnoreConsumed() }?.let { landed(it) }
+
+              // Follow whichever finger moves most, so a resting thumb or palm cannot stop the wheel.
+              val mover = changes
+                .filter { it.pressed && it.previousPressed && (it.position - middle).getDistance() > hub }
+                .maxByOrNull { (it.position - it.previousPosition).getDistanceSquared() }
+              if (mover != null && mover.position != mover.previousPosition) {
+                val from = mover.previousPosition - middle
+                tracker.follow(from.x, from.y)
+                var steps = 0
+                // A busy frame bundles several positions together; without them a fast spin can look like a slow one.
+                mover.historical.forEach {
+                  val at = it.position - middle
+                  steps += tracker.move(at.x, at.y, it.uptimeMillis)
                 }
-                change.consume()
-                break
-              }
-              if (change.positionChange() != Offset.Zero) {
-                val at = change.position - center
-                finger = change.position
-                val steps = tracker.move(at.x, at.y, change.uptimeMillis)
+                val at = mover.position - middle
+                steps += tracker.move(at.x, at.y, mover.uptimeMillis)
+                finger = mover.position - inset
+                touching = true
                 if (steps != 0) {
                   pressed = null
                   if (scroll(steps, tracker.speed)) feedback.tick()
                 }
-                change.consume()
+                mover.consume()
               }
+
+              // Android reports a touch it took away as an already consumed release, which is not a tap.
+              val lifted = changes.firstOrNull { it.id == tapping && it.changedToUp() }
+              if (lifted != null) {
+                val at = lifted.position - middle
+                tracker.tap(at.x, at.y)?.let {
+                  feedback.press()
+                  press(it)
+                }
+                lifted.consume()
+              }
+              if (changes.none { it.pressed }) break
             }
           } finally {
             touching = false
@@ -140,24 +167,52 @@ fun ClickWheel(
           }
         }
       },
+    Alignment.Center,
   ) {
-    WheelKey("Menu, go back", { press(WheelButton.Menu) }, Modifier.align(Alignment.TopCenter).offset(y = 8.dp)) {
-      Label("MENU", 15.sp, palette.wheelLabel)
+    Box(
+      Modifier
+        .size(WheelSize)
+        .graphicsLayer {
+          rotationX = tiltX
+          rotationY = tiltY
+          cameraDistance = 14f * density
+        }
+        .clip(CircleShape)
+        .background(Brush.verticalGradient(palette.wheel.toList()))
+        .border(1.dp, palette.wheelEdge, CircleShape)
+        .drawBehind {
+          if (glow > 0f) {
+            val radius = 65.dp.toPx()
+            drawCircle(
+              Brush.radialGradient(listOf(glowColor.copy(alpha = 0.6f * glow), Color.Transparent), finger, radius),
+              radius, finger,
+            )
+          }
+        },
+    ) {
+      WheelKey("Menu, go back", { press(WheelButton.Menu) }, Modifier.align(Alignment.TopCenter).offset(y = 8.dp)) {
+        Label("MENU", 15.sp, palette.wheelLabel)
+      }
+      WheelKey("Previous song", { press(WheelButton.Previous) }, Modifier.align(Alignment.CenterStart).offset(x = 3.dp)) {
+        Glyph(Glyphs.previous, palette.wheelLabel, Modifier.size(26.dp))
+      }
+      WheelKey("Next song", { press(WheelButton.Next) }, Modifier.align(Alignment.CenterEnd).offset(x = (-3).dp)) {
+        Glyph(Glyphs.next, palette.wheelLabel, Modifier.size(26.dp))
+      }
+      WheelKey("Play or pause", { press(WheelButton.PlayPause) }, Modifier.align(Alignment.BottomCenter).offset(y = (-8).dp)) {
+        Glyph(Glyphs.playPause, palette.wheelLabel, Modifier.size(26.dp))
+      }
+      CenterButton(bodyColor, feedback, selectedLabel, { scroll(it, 0f) }, onSelect, onHold, Modifier.align(Alignment.Center))
     }
-    WheelKey("Previous song", { press(WheelButton.Previous) }, Modifier.align(Alignment.CenterStart).offset(x = 3.dp)) {
-      Glyph(Glyphs.previous, palette.wheelLabel, Modifier.size(26.dp))
-    }
-    WheelKey("Next song", { press(WheelButton.Next) }, Modifier.align(Alignment.CenterEnd).offset(x = (-3).dp)) {
-      Glyph(Glyphs.next, palette.wheelLabel, Modifier.size(26.dp))
-    }
-    WheelKey("Play or pause", { press(WheelButton.PlayPause) }, Modifier.align(Alignment.BottomCenter).offset(y = (-8).dp)) {
-      Glyph(Glyphs.playPause, palette.wheelLabel, Modifier.size(26.dp))
-    }
-    CenterButton(bodyColor, feedback, selectedLabel, { scroll(it, 0f) }, onSelect, onHold, Modifier.align(Alignment.Center))
   }
 }
 
 val WheelSize: Dp = 288.dp
+
+/** The wheel also reacts a little outside its rim, where a circling thumb tends to land. */
+val WheelTouchSize: Dp = 328.dp
+private val CenterSize: Dp = 98.dp
+private val ExclusionHeight: Dp = 150.dp
 
 /** Touches are handled by the wheel itself; this adds the label and an action for screen readers. */
 @Composable
@@ -189,7 +244,7 @@ private fun CenterButton(
   val scale by animateFloatAsState(if (down) 0.92f else 1f, spring(0.4f, Spring.StiffnessMedium), label = "center")
   Box(
     modifier
-      .size(98.dp)
+      .size(CenterSize)
       .graphicsLayer {
         scaleX = scale
         scaleY = scale
