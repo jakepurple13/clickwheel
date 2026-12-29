@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battery icon options</title>
+<style>
+  :root { --page:#eceef0; --text:#1c2025; --soft:#555c65; --panel:#fff; --edge:#d3d7dc; color-scheme:light }
+  @media (prefers-color-scheme:dark) { :root { --page:#1b1d21; --text:#eef0f3; --soft:#adb4bd; --panel:#26292e; --edge:#3a3e45; color-scheme:dark } }
+  * { box-sizing:border-box }
+  body { margin:0; padding:40px 24px 64px; background:var(--page); color:var(--text); font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif }
+  main { max-width:1080px; margin:auto }
+  h1 { font-size:32px; line-height:1.2; margin:0 0 8px; letter-spacing:-.02em }
+  h2 { font-size:20px; margin:0 }
+  p { margin:0; max-width:68ch }
+  .controls { display:flex; flex-wrap:wrap; gap:12px 28px; align-items:center; margin:24px 0 8px; padding:14px 18px; background:var(--panel); border:1px solid var(--edge); border-radius:10px }
+  .controls label { display:flex; align-items:center; gap:10px }
+  .controls input[type=range] { width:220px; accent-color:#2f78c4 }
+  .controls input[type=checkbox] { width:20px; height:20px; accent-color:#2f78c4 }
+  output { min-width:4ch; font-variant-numeric:tabular-nums }
+  section { margin-top:40px }
+  section > p { color:var(--soft); margin:4px 0 16px }
+  .row { display:grid; grid-template-columns:300px 1fr; gap:24px; align-items:start }
+  .live { display:grid; gap:12px }
+  .screen { border:5px solid #0c0d0f; border-radius:12px; overflow:hidden; background:var(--s) }
+  .head { height:34px; display:flex; align-items:center; justify-content:center; position:relative; background:linear-gradient(var(--h1),var(--h2)); color:var(--ink); font-weight:700; font-size:18px }
+  .head svg { position:absolute; right:10px; top:50%; height:13px; transform:translateY(-50%) }
+  .list div { display:flex; justify-content:space-between; padding:4px 10px; font-weight:700; color:var(--ink) }
+  .list div:first-child { background:linear-gradient(var(--sel1),var(--sel2)); color:#fff }
+  .light { --s:#fff; --h1:#fff; --h2:#d4d9de; --ink:#15181c; --sel1:#4e9ae0; --sel2:#2468be }
+  .dark { --s:#101316; --h1:#3c4148; --h2:#24282d; --ink:#eef0f3; --sel1:#3b86cf; --sel2:#1f5da6 }
+  .states { display:grid; grid-template-columns:repeat(5,1fr); border-radius:10px; overflow:hidden; border:1px solid var(--edge) }
+  .cell { display:grid; place-items:center; height:86px; background:linear-gradient(var(--h1),var(--h2)) }
+  .cell svg { height:36px }
+  .name { padding:8px 6px; text-align:center; font-size:14px; line-height:1.3; background:var(--panel) }
+  svg { display:block; overflow:visible }
+  @keyframes blink { 0%,55% { opacity:1 } 75%,90% { opacity:.15 } 100% { opacity:1 } }
+  @keyframes breathe { 50% { opacity:.55 } }
+  .blink { animation:blink 1.6s infinite }
+  .breathe { animation:breathe 2.4s ease-in-out infinite }
+  @media (max-width:860px) { .row { grid-template-columns:1fr } .live { max-width:300px } .cell svg { height:24px } .name { font-size:12px } }
+  @media (prefers-reduced-motion:reduce) { .blink,.breathe { animation:none } }
+</style>
+</head>
+<body><main>
+  <h1>Battery icon options</h1>
+  <p>Drag the level and plug the phone in to see each option react in a real title bar. The strips beside them show every state larger. Low means 15% or less.</p>
+  <div class="controls">
+    <label>Level <input id="level" type="range" min="1" max="100" value="45"><output id="out">45%</output></label>
+    <label><input id="plug" type="checkbox" checked> Plugged in</label>
+  </div>
+  <div id="options"></div>
+</main>
+<script>
+const GREEN='#4ca64c', RED='#d0342c', LOW=15;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const OPTIONS=[
+  {id:'A',name:'A. Bolt inside',text:'A bolt sits on the battery while charging, and the fill gently breathes. When low, the fill turns red and blinks.'},
+  {id:'B',name:'B. Bolt beside',text:'A small bolt appears next to the battery while charging. When low, the whole battery turns red. Nothing moves.'},
+  {id:'C',name:'C. Filling bars',text:'Four bars, like the old iPods. While charging, the bars fill up one after another. When low, a single red bar blinks.'},
+];
+const STATES=[['Normal',70,false],['Low',10,false],['Charging',45,true],['Low, charging',10,true],['Full, plugged in',100,true]];
+const BOLT='M4.3 0 L0 5.2 H2.7 L1.9 9 L6.2 3.6 H3.4 Z';
+const shell=c=>`<rect x=".6" y=".6" width="18.8" height="8.8" fill="none" stroke="${c}" stroke-width="1.2"/><rect x="20" y="3" width="2" height="4" fill="${c}"/>`;
+function icon(id,level,plug,t=0){
+  const low=level<=LOW, full=level>=100, w=15.2*level/100, color=low&&!plug?RED:GREEN;
+  if(id==='A'){
+    const cls=plug?(full?'':'breathe'):(low?'blink':'');
+    const bolt=plug?`<path d="${BOLT}" transform="translate(6.9 .5)" fill="var(--ink)" stroke="var(--h1)" stroke-width="1.5" paint-order="stroke" stroke-linejoin="round"/>`:'';
+    return `<svg viewBox="0 0 22 10" aria-hidden="true">${shell('var(--ink)')}<rect class="${cls}" x="2.4" y="2.4" width="${w}" height="5.2" fill="${color}"/>${bolt}</svg>`;
+  }
+  if(id==='B'){
+    const bolt=plug?`<path d="${BOLT}" transform="translate(-8.6 .5)" fill="var(--ink)"/>`:'';
+    return `<svg viewBox="0 0 22 10" aria-hidden="true">${bolt}${shell(low&&!plug?RED:'var(--ink)')}<rect x="2.4" y="2.4" width="${Math.max(w,1.2)}" height="5.2" fill="${color}"/></svg>`;
+  }
+  const have=Math.max(1,Math.ceil(level/25)), first=low?0:Math.min(have,4);
+  const lit=plug&&!full&&!still?first+(t%(5-first)):have;
+  let bars='';
+  for(let i=0;i<4;i++) if(i<lit) bars+=`<rect class="${low&&!plug?'blink':''}" x="${2.4+i*3.95}" y="2.4" width="3.35" height="5.2" fill="${color}"/>`;
+  return `<svg viewBox="0 0 22 10" aria-hidden="true">${shell('var(--ink)')}${bars}</svg>`;
+}
+const screen=(o,mode)=>`<div class="screen ${mode}"><div class="head">Clickwheel<span data-live="${o.id}"></span></div><div class="list"><div><span>Music</span><span>›</span></div><div><span>Shuffle Songs</span></div></div></div>`;
+const strip=(o,mode)=>STATES.map((s,i)=>`<div class="cell ${mode}" data-state="${o.id},${i}"></div>`).join('');
+document.getElementById('options').innerHTML=OPTIONS.map(o=>`<section><h2>${o.name}</h2><p>${o.text}</p><div class="row"><div class="live">${screen(o,'light')}${screen(o,'dark')}</div><div class="states">${strip(o,'light')}${strip(o,'dark')}${STATES.map(s=>`<div class="name">${s[0]}</div>`).join('')}</div></div></section>`).join('');
+const level=document.getElementById('level'), plug=document.getElementById('plug');
+let tick=0;
+function draw(onlyBars){
+  document.getElementById('out').textContent=level.value+'%';
+  document.querySelectorAll('[data-live]').forEach(e=>{ if(!onlyBars||e.dataset.live==='C'&&plug.checked) e.innerHTML=icon(e.dataset.live,+level.value,plug.checked,tick) });
+  document.querySelectorAll('[data-state]').forEach(e=>{ const [id,i]=e.dataset.state.split(','), s=STATES[i]; if(!onlyBars||id==='C'&&s[2]) e.innerHTML=icon(id,s[1],s[2],tick) });
+}
+level.oninput=plug.onchange=()=>draw(false);
+draw(false);
+setInterval(()=>{ tick++; draw(true) },600);
+</script>
+</body></html>

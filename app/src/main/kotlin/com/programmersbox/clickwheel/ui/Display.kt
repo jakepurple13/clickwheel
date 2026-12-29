@@ -34,6 +34,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,6 +45,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -162,7 +164,7 @@ private fun Header(state: IpodState) {
   ) {
     var depth by remember { mutableIntStateOf(state.stack.size) }
     AnimatedContent(
-      state.top, Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 36.dp),
+      state.top, Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 42.dp),
       transitionSpec = {
         val direction = if (state.stack.size >= depth) 1 else -1
         depth = state.stack.size
@@ -179,9 +181,11 @@ private fun Header(state: IpodState) {
   }
 }
 
+/** Shows a bolt beside it while plugged in, and turns red when low. */
 @Composable
 private fun Battery(modifier: Modifier) {
   var level by remember { mutableFloatStateOf(1f) }
+  var plugged by remember { mutableStateOf(false) }
   val context = LocalContext.current
   val ink = Ink
   DisposableEffect(context) {
@@ -189,20 +193,36 @@ private fun Battery(modifier: Modifier) {
       override fun onReceive(context: Context, intent: Intent) {
         val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
         level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, scale) / scale.toFloat()
+        plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
       }
     }
     context.registerReceiver(receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
     onDispose { context.unregisterReceiver(receiver) }
   }
+  val low = level <= 0.15f && !plugged
+  val outline = if (low) BatteryRed else ink
   Canvas(modifier.size(22.dp, 10.dp)) {
     val line = 1.2f.dp.toPx()
     val body = size.width - 2.dp.toPx()
-    drawRect(ink, Offset(line / 2, line / 2), Size(body - line, size.height - line), style = Stroke(line))
-    drawRect(ink, Offset(body, size.height * 0.3f), Size(2.dp.toPx(), size.height * 0.4f))
+    drawRect(outline, Offset(line / 2, line / 2), Size(body - line, size.height - line), style = Stroke(line))
+    drawRect(outline, Offset(body, size.height * 0.3f), Size(2.dp.toPx(), size.height * 0.4f))
     val inset = line * 2
-    drawRect(
-      if (level <= 0.15f) Color(0xFFD0342C) else Color(0xFF4CA64C),
-      Offset(inset, inset), Size((body - inset * 2) * level, size.height - inset * 2),
-    )
+    // Keep a sliver visible when nearly empty.
+    val fill = ((body - inset * 2) * level).coerceAtLeast(line)
+    drawRect(if (low) BatteryRed else BatteryGreen, Offset(inset, inset), Size(fill, size.height - inset * 2))
+    if (plugged) {
+      val bolt = Path().apply {
+        BoltPoints.forEachIndexed { i, (x, y) ->
+          val at = Offset((x - 8.6f).dp.toPx(), (y + 0.5f).dp.toPx())
+          if (i == 0) moveTo(at.x, at.y) else lineTo(at.x, at.y)
+        }
+        close()
+      }
+      drawPath(bolt, ink)
+    }
   }
 }
+
+private val BatteryRed = Color(0xFFD0342C)
+private val BatteryGreen = Color(0xFF4CA64C)
+private val BoltPoints = listOf(4.3f to 0f, 0f to 5.2f, 2.7f to 5.2f, 1.9f to 9f, 6.2f to 3.6f, 3.4f to 3.6f)
