@@ -42,11 +42,14 @@ class IpodState(
   var pointing by mutableStateOf(false)
     private set
 
-  private data class RowsKey(val route: Route, val library: Library?, val settings: Settings?, val otherApp: String?)
+  private data class RowsKey(val route: Route, val library: Library?, val settings: Settings?, val otherApp: String?, val update: String?)
   private var cached: Pair<RowsKey, List<Row>>? = null
 
   /** The app in the main menu's last row, "" when no other app plays, or null where that is unknown. */
   val otherApp: String? get() = vm.device.other?.let { it.now?.app.orEmpty() }
+
+  /** See [AppUpdates.status]. */
+  val update: String? get() = vm.device.updates?.status
 
   /** True while the controls work on another app instead of the own queue. */
   private val controlsOther get() = top == Route.Other
@@ -74,9 +77,9 @@ class IpodState(
     vm.changeVolume(steps, vm.device.other?.volume?.takeIf { controlsOther } ?: vm.device.volume)
 
   fun rows(route: Route): List<Row> {
-    val key = RowsKey(route, vm.library, vm.settings, otherApp)
+    val key = RowsKey(route, vm.library, vm.settings, otherApp, update)
     cached?.let { if (it.first == key) return it.second }
-    return buildRows(route, key.library ?: Library(emptyList()), key.settings ?: Settings(), vm.device.features, key.otherApp)
+    return buildRows(route, key.library ?: Library(emptyList()), key.settings ?: Settings(), vm.device.features, key.otherApp, key.update, vm.device.version)
       .also { if (route == top) cached = key to it }
   }
 
@@ -135,6 +138,8 @@ class IpodState(
       Action.CycleRepeat -> vm.update { it.copy(repeat = it.repeat.next()) }
       Action.ToggleClicker -> vm.update { it.copy(clicker = !it.clicker) }
       Action.ToggleHaptics -> vm.update { it.copy(haptics = !it.haptics) }
+      Action.None -> Unit
+      Action.Update -> vm.device.updates?.act()
       is Action.PickTheme -> {
         vm.update { it.copy(theme = action.theme) }
         back()

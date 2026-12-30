@@ -63,12 +63,13 @@ private val hasOwnData = System.getenv("CLICKWHEEL_DATA") != null
 
 /** The window is see-through and has no frame, so only the player itself shows. */
 fun main(args: Array<String>) = nucleusApplication(args, enableSingleInstance = isInstalled && !hasOwnData) {
-  val desktop = remember { DesktopDevice() }
+  val updates = remember { Updates.orNull() }
+  val desktop = remember { DesktopDevice(updates).also { updates?.beforeRestart = it::close } }
   val icon = remember {
     val bytes = DesktopDevice::class.java.getResourceAsStream("/icon.png")!!.readBytes()
     BitmapPainter(bytes.decodeToImageBitmap())
   }
-  val shell = remember { Shell(desktop, ::exitApplication) }
+  val shell = remember { Shell(desktop, updates, ::exitApplication) }
   val size = rememberWindowState(size = TallPlayer, position = WindowPosition(Alignment.Center))
   DecoratedWindow(
     onCloseRequest = { if (isQuitting) shell.leave() else shell.close() },

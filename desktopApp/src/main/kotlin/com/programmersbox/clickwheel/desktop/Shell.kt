@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.programmersbox.clickwheel.AppUpdates
 import com.programmersbox.clickwheel.DesktopDevice
 import com.programmersbox.clickwheel.IpodState
 import com.programmersbox.clickwheel.nav.Route
@@ -21,7 +22,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Closing only hides the window. The music plays on, and the icon stays to bring the window back or to quit.
  */
 @Stable
-class Shell(private val desktop: DesktopDevice, private val exit: () -> Unit) {
+class Shell(private val desktop: DesktopDevice, val updates: AppUpdates?, private val exit: () -> Unit) {
   /** Null until the window has been drawn once. */
   var ipod by mutableStateOf<IpodState?>(null)
     private set

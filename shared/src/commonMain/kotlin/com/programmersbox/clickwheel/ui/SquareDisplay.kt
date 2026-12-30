@@ -152,7 +152,7 @@ private fun HomeTile(tile: Tile, pointed: Boolean, modifier: Modifier, onTap: ()
 @Composable
 private fun SquareList(route: Route, state: IpodState, insets: PaddingValues) {
   val vm = state.vm
-  val rows = remember(route, vm.library, vm.settings, state.otherApp) { state.rows(route) }
+  val rows = remember(route, vm.library, vm.settings, state.otherApp, state.update) { state.rows(route) }
   Column(Modifier.fillMaxSize().background(LocalPalette.current.screen)) {
     SquareHeader(route, state, insets)
     when {

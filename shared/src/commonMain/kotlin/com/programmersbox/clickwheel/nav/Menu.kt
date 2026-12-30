@@ -21,6 +21,9 @@ sealed interface Action {
   data object CycleRepeat : Action
   data object ToggleClicker : Action
   data object ToggleHaptics : Action
+  data object Update : Action
+  /** For a row that only tells something. */
+  data object None : Action
 }
 
 data class Row(
@@ -60,6 +63,7 @@ fun previewAlbum(route: Route, selected: Int, row: Row?, library: Library, playi
  * The contents of every list screen. Screens that are not lists return no rows.
  *
  * @param otherApp the app that plays something besides this one, "" when none does, or null where that is unknown.
+ * @param update how it stands with new versions of the app, or null where it does not replace itself.
  */
 fun buildRows(
   route: Route,
@@ -67,6 +71,8 @@ fun buildRows(
   settings: Settings,
   features: Features = Features(),
   otherApp: String? = null,
+  update: String? = null,
+  version: String? = null,
 ): List<Row> = when (route) {
   Route.Main -> listOfNotNull(
     go(Route.Music),
@@ -102,6 +108,8 @@ fun buildRows(
     Row("Repeat", Action.CycleRepeat, value = settings.repeat.label),
     Row("Clicker", Action.ToggleClicker, value = onOff(settings.clicker)),
     Row("Haptics", Action.ToggleHaptics, value = onOff(settings.haptics)).takeIf { features.haptics },
+    version?.let { Row("Version", Action.None, value = it) },
+    update?.let { Row("Update", Action.Update, value = it) },
   )
   Route.Theme -> ThemeColor.entries.map { Row(it.label, Action.PickTheme(it)) }
   Route.NowPlaying, Route.Other, is Route.Deal -> emptyList()

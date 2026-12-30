@@ -26,6 +26,14 @@ fun MacMenuBar(shell: Shell) = NativeMenuBar {
 
   Menu("Clickwheel") {
     Item("About Clickwheel", onClick = MacApp::showAbout)
+    shell.updates?.let { updates ->
+      val version = updates.ready
+      Item(if (version != null) "Restart to Update to $version" else "Check for Updates…", enabled = ready) {
+        updates.act()
+        // Shows what came of it.
+        if (version == null) shell.open(Route.Settings)
+      }
+    }
     Separator()
     item("Settings…", ",") { shell.open(Route.Settings) }
     Separator()

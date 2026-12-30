@@ -88,7 +88,7 @@ You need the Android SDK and JDK 17. Desktop also needs Amazon Corretto 21, and 
 ./gradlew :app:installRelease
 ```
 
-Release builds are signed with the debug key. Replace it before publishing.
+Release builds are signed with `~/.android/clickwheel.keystore`, and its password in `~/.android/clickwheel.properties` as `storePassword=`. Without them the debug key is used, and such a build cannot update a released one. Keep a copy of both files: a lost key cannot be replaced.
 
 **Desktop**
 
@@ -108,7 +108,9 @@ Open Actions, choose Build, and press Run workflow. It makes an APK, an IPA, and
 
 - The IPA is not signed. Sign it with your own Apple account before putting it on an iPhone.
 - The Mac app is not notarized, so macOS blocks it the first time. Allow it in System Settings under Privacy & Security.
-- To let a new APK update an installed one, save your signing key as a repository secret named `DEBUG_KEYSTORE`, encoded with `base64`.
+- For a release, raise `appVersion` in `gradle.properties` and push a tag with the same number, such as `v1.0.1`. The desktop app looks for a newer release when it starts and every six hours, and downloads it. **Update** in Settings then says Restart, and so do the menus. Builds without a tag do not update themselves.
+- After an update, macOS may ask again for access to your folders, because the app is not signed with an Apple account.
+- The APK is signed with the key in the repository secrets `KEYSTORE`, encoded with `base64`, and `KEYSTORE_PASSWORD`. A release cannot be made without them.
 
 **Tests**
 

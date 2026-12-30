@@ -1,4 +1,5 @@
 # Builds the app for every system. Start it by hand under Actions, or push a tag such as v1.0.0 to also get a release.
+# The desktop app updates itself from the newest release, so the tag must match appVersion in gradle.properties.
 name: Build
 
 on:
@@ -10,7 +11,24 @@ permissions:
   contents: read
 
 jobs:
+  # A release named after another version than the apps inside it would confuse the updater.
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: read
+        run: |
+          version=$(sed -n 's/^appVersion=//p' gradle.properties)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but appVersion in gradle.properties is $version."
+            exit 1
+          fi
+
   android:
+    needs: version
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -20,18 +38,21 @@ jobs:
           distribution: corretto
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
-      # Without this, every build is signed with a new key and cannot update an app that is already installed.
-      - name: Use the saved signing key
+      - name: Test and build
         env:
-          KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
+          KEYSTORE: ${{ secrets.KEYSTORE }}
+          CLICKWHEEL_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE" ]; then
-            echo "::warning::No DEBUG_KEYSTORE secret. This APK cannot update an installed one."
-            exit 0
+          if [ -n "$KEYSTORE" ]; then
+            export CLICKWHEEL_KEYSTORE="$RUNNER_TEMP/clickwheel.keystore"
+            echo "$KEYSTORE" | base64 --decode > "$CLICKWHEEL_KEYSTORE"
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "::error::A release needs the KEYSTORE and KEYSTORE_PASSWORD secrets."
+            exit 1
+          else
+            echo "::warning::No KEYSTORE secret. This APK cannot update an installed one."
           fi
-          mkdir -p ~/.android
-          echo "$KEYSTORE" | base64 --decode > ~/.android/debug.keystore
-      - run: ./gradlew :shared:testAndroidHostTest :app:assembleRelease
+          ./gradlew :shared:testAndroidHostTest :app:assembleRelease
       - run: mv app/build/outputs/apk/release/app-release.apk Clickwheel.apk
       - uses: actions/upload-artifact@v7
         with:
@@ -40,6 +61,7 @@ jobs:
           if-no-files-found: error
 
   iphone:
+    needs: version
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -52,7 +74,7 @@ jobs:
       # Not signed, because that needs an Apple developer account. Sign it before putting it on an iPhone.
       - run: >-
           xcodebuild -project iosApp/Clickwheel.xcodeproj -target Clickwheel -configuration Release -sdk iphoneos
-          SYMROOT="$PWD/build/ios" CODE_SIGNING_ALLOWED=NO build
+          SYMROOT="$PWD/build/ios" MARKETING_VERSION=${{ needs.version.outputs.version }} CODE_SIGNING_ALLOWED=NO build
       - name: Package the IPA
         run: |
           mkdir Payload
@@ -65,6 +87,7 @@ jobs:
           if-no-files-found: error
 
   desktop:
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -84,12 +107,23 @@ jobs:
             21
             17
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :shared:jvmTest :desktopApp:${{ matrix.task }}
+      - name: Test and package
+        run: |
+          release=()
+          if [ "$GITHUB_REF_TYPE" = tag ]; then release=(-Prelease); fi
+          ./gradlew :shared:jvmTest :desktopApp:${{ matrix.task }} "${release[@]}"
         shell: bash
+      # The updater replaces the Mac app from a ZIP.
+      - name: Pack the Mac app for the updater
+        if: matrix.system == 'mac'
+        working-directory: desktopApp/build/compose/binaries/main
+        run: ditto -c -k --keepParent app/Clickwheel.app "dmg/Clickwheel-mac-arm64.zip"
       - uses: actions/upload-artifact@v7
         with:
           name: Clickwheel-${{ matrix.system }}
-          path: desktopApp/build/compose/binaries/main/${{ matrix.format }}/*.${{ matrix.format }}
+          path: |
+            desktopApp/build/compose/binaries/main/${{ matrix.format }}/*.${{ matrix.format }}
+            desktopApp/build/compose/binaries/main/${{ matrix.format }}/*.zip
           if-no-files-found: error
 
   release:
@@ -103,6 +137,24 @@ jobs:
         with:
           path: files
           merge-multiple: true
+      - name: Describe the downloads for the updater
+        working-directory: files
+        run: |
+          describe() {
+            file=$(basename ./*."$2")
+            {
+              echo "version: ${GITHUB_REF_NAME#v}"
+              echo "files:"
+              echo "  - url: $file"
+              echo "    sha512: $(openssl dgst -sha512 -binary "$file" | base64 -w0)"
+              echo "    size: $(stat -c %s "$file")"
+              echo "releaseDate: '$(date -u +%Y-%m-%dT%H:%M:%SZ)'"
+            } > "$1"
+            cat "$1"
+          }
+          describe latest-mac.yml zip
+          describe latest.yml msi
+          describe latest-linux.yml deb
       - run: gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --title "Clickwheel $GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

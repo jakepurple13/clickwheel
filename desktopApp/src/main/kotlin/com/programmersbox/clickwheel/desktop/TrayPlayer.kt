@@ -58,6 +58,7 @@ fun NucleusApplicationScope.TrayPlayer(shell: Shell) {
       Divider()
       CheckableItem("Shuffle", shell.settings?.shuffle == true, { shell.toggleShuffle() })
       Divider()
+      shell.updates?.ready?.let { Item("Restart to Update to $it") { shell.updates.act() } }
       Item("Show Player") { shell.open() }
       Item("Quit Clickwheel") { shell.quit() }
     }

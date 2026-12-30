@@ -13,9 +13,13 @@ class Device(
   val player: MusicPlayer,
   val volume: VolumeControl,
   val settings: DataStore<Preferences>,
+  /** The version of the app, such as "1.0.0". */
+  val version: String,
   val features: Features = Features(),
   /** Null where apps cannot see what others play. */
   val other: OtherPlayer? = null,
+  /** Null where a store or the user takes care of new versions. */
+  val updates: AppUpdates? = null,
 )
 
 /** Settings that only make sense on some devices. */

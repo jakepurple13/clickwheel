@@ -20,6 +20,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.withContext
 import okio.Path.Companion.toPath
 import platform.Foundation.NSApplicationSupportDirectory
+import platform.Foundation.NSBundle
 import platform.UIKit.UIViewController
 
 private fun appleDevice(): Device {
@@ -35,6 +36,7 @@ private fun appleDevice(): Device {
     settings = PreferenceDataStoreFactory.createWithPath {
       "${directory(NSApplicationSupportDirectory)}/settings.preferences_pb".toPath()
     },
+    version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "",
   )
 }
 

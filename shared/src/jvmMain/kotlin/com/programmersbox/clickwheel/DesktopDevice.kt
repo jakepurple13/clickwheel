@@ -16,7 +16,7 @@ internal val isMac = os.startsWith("mac")
 internal val isWindows = os.startsWith("windows")
 
 /** A computer: plays the music files anywhere on it. Set CLICKWHEEL_MUSIC to search only one folder. */
-class DesktopDevice {
+class DesktopDevice(updates: AppUpdates? = null) {
   private val only = System.getenv("CLICKWHEEL_MUSIC")?.let(::File)
   private val music = ComputerMusic(
     roots = only?.let(::listOf) ?: wholeComputer(),
@@ -34,8 +34,10 @@ class DesktopDevice {
     player = player,
     volume = AppVolume(engine),
     settings = PreferenceDataStoreFactory.create { File(dataFolder(), "settings.preferences_pb") },
+    version = System.getProperty("clickwheel.version").orEmpty(),
     features = Features(fullScreen = false, haptics = false),
     other = otherApps,
+    updates = updates,
   )
 
   init {

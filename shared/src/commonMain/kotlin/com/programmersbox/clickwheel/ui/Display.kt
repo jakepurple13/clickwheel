@@ -106,7 +106,7 @@ private fun Screen(route: Route, state: IpodState) {
     Route.NowPlaying, Route.Other -> NowPlayingScreen(state, route)
     is Route.Deal -> DealScreen(route.songId, vm.library) { state.finishDeal(route.songId) }
     else -> {
-      val rows = remember(route, vm.library, vm.settings, state.otherApp) { state.rows(route) }
+      val rows = remember(route, vm.library, vm.settings, state.otherApp, state.update) { state.rows(route) }
       Column(Modifier.fillMaxSize()) {
         if (route is Route.AlbumSongs) AlbumHeader(route, state)
         when {

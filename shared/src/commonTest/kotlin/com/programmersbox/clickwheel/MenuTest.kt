@@ -34,6 +34,15 @@ class MenuTest {
     assertEquals("On This Mac" to null, last("Spotify", Style.Classic))
   }
 
+  @Test fun updatesHaveARowOnlyWhereTheAppReplacesItself() {
+    fun last(update: String?) = buildRows(Route.Settings, library, Settings(), update = update).last().run { action to value }
+    assertEquals(Action.ToggleHaptics to "On", last(null))
+    assertEquals(Action.Update to "Restart", last("Restart"))
+  }
+
+  @Test fun settingsTellTheVersion() =
+    assertEquals("1.0.0", buildRows(Route.Settings, library, Settings(), version = "1.0.0").single { it.label == "Version" }.value)
+
   @Test fun coverFlowAppearsOnlyInClassic() {
     assertEquals("Playlists", rows(Route.Music).first().label)
     assertEquals("Cover Flow", rows(Route.Music, Settings(style = Style.Classic)).first().label)

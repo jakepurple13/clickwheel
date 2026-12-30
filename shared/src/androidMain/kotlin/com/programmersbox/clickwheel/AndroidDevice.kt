@@ -11,8 +11,10 @@ private val Context.store by preferencesDataStore("settings")
 
 fun androidDevice(context: Context): Device {
   val app = context.applicationContext
-  return Device(MediaStoreMusic(app), Media3Player(app), MediaVolume(app), app.store)
+  return Device(MediaStoreMusic(app), Media3Player(app), MediaVolume(app), app.store, version(app))
 }
+
+private fun version(app: Context) = app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()
 
 /** The phone's own media volume. */
 private class MediaVolume(context: Context) : VolumeControl {
