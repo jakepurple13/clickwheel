@@ -107,7 +107,7 @@ private fun Screen(route: Route, state: IpodState) {
     is Route.Deal -> DealScreen(route.songId, vm.library) { state.finishDeal(route.songId) }
     else -> {
       val rows = remember(route, vm.library, vm.settings) { state.rows(route) }
-      Column(Modifier.fillMaxSize().background(LocalPalette.current.screen)) {
+      Column(Modifier.fillMaxSize()) {
         if (route is Route.AlbumSongs) AlbumHeader(route, state)
         when {
           rows.isNotEmpty() && route == Route.CoverFlow -> CoverFlow(rows, state.selected(route), state::tap)

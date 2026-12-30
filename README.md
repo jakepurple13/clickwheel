@@ -97,6 +97,14 @@ To make an installer, run `packageDmg`, `packageMsi` or `packageDeb` in `:deskto
 
 Open `iosApp/Clickwheel.xcodeproj` in Xcode, choose a simulator and press Run. For a real iPhone, first choose your team under Signing & Capabilities.
 
+**All of them, on GitHub**
+
+Open Actions, choose Build, and press Run workflow. It makes an APK, an IPA, and installers for Mac (Apple silicon), Windows and Linux. Pushing a tag such as `v1.0.0` also puts them in a release.
+
+- The IPA is not signed. Sign it with your own Apple account before putting it on an iPhone.
+- The Mac app is not notarized, so macOS blocks it the first time. Allow it in System Settings under Privacy & Security.
+- To let a new APK update an installed one, save your signing key as a repository secret named `DEBUG_KEYSTORE`, encoded with `base64`.
+
 **Tests**
 
 ```sh

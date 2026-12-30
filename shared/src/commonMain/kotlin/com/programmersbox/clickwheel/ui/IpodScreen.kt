@@ -240,18 +240,20 @@ private fun Body(color: Color, wheelCenter: Dp, content: @Composable androidx.co
     reveal.snapTo(0f)
     reveal.animateTo(1f, tween(550, easing = FastOutSlowInEasing))
   }
-  Box(
-    Modifier.fillMaxSize().drawBehind {
-      drawRect(under)
-      val center = Offset(size.width / 2, wheelCenter.toPx())
-      drawCircle(over, hypot(size.width / 2, maxOf(center.y, size.height - center.y)) * reveal.value, center)
-      drawRect(
-        Brush.linearGradient(
-          0f to sheen.first, 0.3f to Color(0x00FFFFFF), 0.6f to sheen.second, 1f to sheen.third,
-          start = Offset.Zero, end = Offset(size.width, size.height * 0.2f),
-        ),
-      )
-    },
-    content = content,
-  )
+  Box(Modifier.fillMaxSize()) {
+    Box(
+      Modifier.matchParentSize().keepDrawn().drawBehind {
+        drawRect(if (reveal.value < 1f) under else over)
+        val center = Offset(size.width / 2, wheelCenter.toPx())
+        if (reveal.value < 1f) drawCircle(over, hypot(size.width / 2, maxOf(center.y, size.height - center.y)) * reveal.value, center)
+        drawRect(
+          Brush.linearGradient(
+            0f to sheen.first, 0.3f to Color(0x00FFFFFF), 0.6f to sheen.second, 1f to sheen.third,
+            start = Offset.Zero, end = Offset(size.width, size.height * 0.2f),
+          ),
+        )
+      },
+    )
+    content()
+  }
 }

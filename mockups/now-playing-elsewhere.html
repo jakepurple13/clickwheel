@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clickwheel for other apps</title>
+<style>
+  :root { --page:#eceef0; --text:#1c2025; --soft:#555c65; --panel:#fff; --edge:#d3d7dc; color-scheme:light }
+  @media (prefers-color-scheme:dark) { :root { --page:#1b1d21; --text:#eef0f3; --soft:#adb4bd; --panel:#26292e; --edge:#3a3e45; color-scheme:dark } }
+  * { box-sizing:border-box } body { margin:0; padding:36px 24px 64px; background:var(--page); color:var(--text); font:16px/1.5 -apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif }
+  main { max-width:1060px; margin:auto } h1 { font-size:30px; line-height:1.2; margin:0 0 6px; letter-spacing:-.02em } h2 { font-size:20px; margin:0 0 4px; line-height:1.25 } p { margin:0; max-width:64ch } .soft { color:var(--soft) }
+  .picks { display:grid; grid-template-columns:auto 1fr; gap:10px 18px; align-items:center; margin:22px 0 30px } .picks>div { display:flex; flex-wrap:wrap; gap:8px }
+  .picks button { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--edge); border-radius:8px; padding:6px 13px; cursor:pointer } .picks button[aria-pressed=true] { background:#2f6fb5; border-color:#2f6fb5; color:#fff } :focus-visible { outline:3px solid #2f6fb5; outline-offset:2px }
+  .stage { display:flex; flex-wrap:wrap; gap:48px; align-items:flex-start } .side { flex:1 1 380px; display:grid; gap:34px; min-width:0 } svg { fill:currentColor; display:block } button { font:inherit; color:inherit }
+  .light { --body:#4a9ccc; --sheen:#fff6; --shade:#0002; --screen:#fdfdfe; --ink:#111417; --inks:#565e67; --h1:#fafbfc; --h2:#c9ced4; --w1:#fff; --w2:#e4e6e9; --wl:#7d848c; --menu:#f4f5f7; --mink:#16181b }
+  .dark { --body:#1d4a66; --sheen:#fff2; --shade:#0003; --screen:#0f1214; --ink:#fff; --inks:#b9c0c8; --h1:#3d4248; --h2:#22262a; --w1:#2f3238; --w2:#202226; --wl:#c4c9cf; --menu:#2b2d31; --mink:#f1f2f4 }
+  .body { background:linear-gradient(112deg,var(--sheen),transparent 30%,var(--shade) 60%,var(--sheen)),var(--body); box-shadow:inset 0 1px #fff6,0 14px 34px #0004 }
+  .tall { width:330px; height:640px; border-radius:30px; padding:22px 15px; flex:none }
+  .lcd { height:242px; border-radius:12px; border:5px solid #08090a; background:var(--screen); color:var(--ink); overflow:hidden; font-weight:700; font-size:14px; line-height:1.3 }
+  .hd { height:27px; display:flex; align-items:center; justify-content:center; background:linear-gradient(var(--h1),var(--h2)); position:relative } .hd svg { position:absolute; left:9px; width:11px; height:11px }
+  .row { height:25px; padding:0 9px; display:flex; align-items:center; justify-content:space-between; gap:10px } .row small { font-size:12px; font-weight:400; color:var(--inks) } .row.on { background:linear-gradient(#4f94dc,#2561b3); color:#fff } .row.on small { color:#fff } .row span { white-space:nowrap }
+  .np { display:grid; grid-template-columns:104px 1fr; gap:0 12px; padding:20px 14px 0 } .np .art { width:104px; height:104px } .np b { display:block; font-size:16px; margin:2px 0 3px } .np i { display:block; font-style:normal; font-weight:400; margin-bottom:3px } .np .from { color:var(--inks); display:flex; gap:6px; align-items:center }
+  .time { grid-column:1/3; display:flex; gap:9px; align-items:center; margin-top:34px; font-size:12px } .time u { flex:1; height:11px; border:1px solid #8a929b; background:linear-gradient(90deg,#5a9fe4 var(--at),transparent var(--at)) }
+  .none { padding:46px 26px; text-align:center } .none span { display:block; font-weight:400; margin-top:6px; color:var(--inks) }
+  .wheel { width:288px; height:288px; border-radius:50%; margin:42px auto 0; position:relative; background:linear-gradient(var(--w1),var(--w2)); color:var(--wl); box-shadow:0 0 0 1px #0002 } .wheel button { position:absolute; border:0; background:none; cursor:pointer; width:76px; height:56px; display:grid; place-items:center; font-weight:700; font-size:15px } .wheel svg { width:24px; height:20px }
+  .wheel .c { width:98px; height:98px; border-radius:50%; left:95px; top:95px; background:linear-gradient(#0002,#fff2),var(--body); box-shadow:0 0 0 1px #0003 }
+  .pair { display:flex; flex-wrap:wrap; gap:26px; align-items:flex-start; margin-top:14px }
+  .sq { width:250px; height:250px; border-radius:30px; padding:16px } .sq>div { height:100%; border-radius:18px; box-shadow:0 0 0 4px #08090a; overflow:hidden; position:relative; color:#fff } .over { position:absolute; inset:auto 0 0; padding:44px 14px 10px; background:linear-gradient(transparent,#000c 50%); line-height:1.3 } .over b { display:block; font-size:16px } .over span { font-size:13px } .over .ks { display:flex; justify-content:space-between; margin-top:8px } .ks button { border:0; background:none; cursor:pointer; width:44px; height:36px; display:grid; place-items:center } .ks svg { width:22px; height:19px }
+  .badge { position:absolute; right:10px; top:10px; padding:3px 10px; border-radius:12px; background:#000a; font-size:12px; font-weight:600 }
+  .strip { width:330px; max-width:100%; padding:12px; border-radius:14px; background:var(--menu); color:var(--mink); box-shadow:0 0 0 .5px #0005,0 12px 30px #0004; display:grid; grid-template-columns:84px 1fr; gap:0 14px; line-height:1.3 } .strip .art { width:84px; height:84px; border-radius:8px } .strip b { display:block; font-size:15px } .strip span { font-size:13px; opacity:.8; display:block } .strip .ks { display:flex; margin:2px 0 0 -10px } .strip u { grid-column:1/3; height:5px; border-radius:3px; margin:10px 0 2px; background:linear-gradient(90deg,#2f7de1 var(--at),#8886 var(--at)) }
+  .Spotify { background:radial-gradient(circle at 34% 40%,#f6e7c8 0 20%,transparent 20.6%),linear-gradient(140deg,#264653 0 50%,#2a9d8f 50% 74%,#e9c46a 74%) } .Safari { background:radial-gradient(circle at 50% 62%,#ff6b6b 0 24%,transparent 24.6%),linear-gradient(#2b2d5b 0 62%,#141530 62%) } .own { background:radial-gradient(circle at 70% 28%,#ffe3a8 0 17%,transparent 17.6%),linear-gradient(#f08a5d 0 52%,#7a3b69 52% 74%,#3b2147 74%) } .empty { background:linear-gradient(#8b939c,#5d656e) }
+</style>
+</head>
+<body><main>
+  <h1>Clickwheel for other apps</h1>
+  <p>Clickwheel shows and controls what another app is playing. Use the wheel's buttons: MENU goes back, the middle button opens, and previous, play and next work.</p>
+  <div class="picks" id="picks"></div>
+  <div class="stage" id="stage">
+    <div class="tall body"><div class="lcd" id="lcd"></div>
+      <div class="wheel"><button type="button" data-do="menu" style="left:106px;top:8px">MENU</button><button type="button" data-do="prev" aria-label="Previous" style="left:3px;top:116px"><svg viewBox="0 0 24 20"><path d="M12 10 22 3v14zM2 10l10-7v14z"/></svg></button><button type="button" data-do="next" aria-label="Next" style="right:3px;top:116px"><svg viewBox="0 0 24 20"><path d="M12 10 2 3v14zM22 10 12 3v14z"/></svg></button><button type="button" data-do="play" aria-label="Play or pause" style="left:106px;bottom:8px"><svg viewBox="0 0 24 20"><path d="M2 3l11 7-11 7zM15 3h3v14h-3zM20 3h3v14h-3z"/></svg></button><button type="button" class="c" data-do="open" aria-label="Select"></button></div>
+    </div>
+    <div class="side">
+      <div><h2 id="howname"></h2><p id="howtext"></p></div>
+      <div><h2>Square and mini player</h2><p class="soft">Both follow along, and name the app that is playing.</p><div class="pair"><div class="sq body"><div id="square"></div></div><div class="strip" id="strip"></div></div></div>
+      <div><h2>What does not carry over</h2><p>Other apps only share the current song. Their playlists and libraries stay in their own window, and shuffle and repeat are set there. Turning the wheel changes the volume of the whole computer.</p></div>
+    </div>
+  </div>
+</main>
+<script>
+const SONGS={Spotify:[['Low Orbit','Satellite Hearts','Ground Control',94,221],['Glass Elevator','Satellite Hearts','Ground Control',12,187]],Safari:[['Live at the Boathouse','Marin Session','',1310,2954]],own:[['Harbor at Noon','The Paper Boats','Low Tide Radio',70,184],['Night Ferry','The Harbor Lights','Night Ferry',31,205]]};
+const HOW={'A. A menu entry':'Your own music and other apps stay apart. The main menu gets an entry, On This Mac, with the name of the app beside it. Now Playing is always your own music.','B. Switches by itself':'There is one Now Playing. It shows whichever played last: your music, or another app. Starting a song in Clickwheel pauses the other app.'};
+const st={look:matchMedia('(prefers-color-scheme:dark)').matches?'Dark':'Light',how:'A. A menu entry',source:'Spotify',view:'song',playing:true,n:0,sel:4};
+const q=new URLSearchParams(location.search);for(const k in st)if(q.has(k))st[k]=q.get(k);
+const $=i=>document.getElementById(i),clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),I=d=>`<svg viewBox="0 0 24 20" aria-hidden="true"><path d="${d}"/></svg>`;
+const PLAY=I('M6 2l13 8-13 8z'),PAUSE=I('M5 2h5v16H5zM14 2h5v16h-5z'),PREV=I('M12 10 22 3v14zM2 10l10-7v14z'),NEXT=I('M12 10 2 3v14zM22 10 12 3v14z');
+const src=()=>st.source==='Nothing'?null:st.source;
+const song=()=>{const l=SONGS[src()];return l&&l[st.n%l.length]};
+function rows(){const s=src(),r=[['Music'],['Shuffle Songs'],['Settings'],['Now Playing']];if(st.how[0]==='A')r.push(['On This Mac',s||'Nothing']);return r}
+function lcd(){
+  if(st.view==='menu')return `<div class="hd">Clickwheel</div>`+rows().map((r,i)=>`<div class="row ${i===+st.sel?'on':''}"><span>${r[0]}</span>${r[1]?`<small>${r[1]}</small>`:'<span>›</span>'}</div>`).join('');
+  const s=song(),title=st.how[0]==='A'?'On This Mac':'Now Playing';
+  if(!s)return `<div class="hd">${title}</div><div class="none">Nothing is playing<span>Start something in any app and it shows up here.</span></div>`;
+  return `<div class="hd">${st.playing?PLAY:PAUSE}${title}</div><div class="np"><div class="art ${src()}"></div><div><b>${s[0]}</b><i>${s[1]}</i><i>${s[2]}</i><i class="from">From ${src()}</i></div><div class="time" style="--at:${s[3]/s[4]*100}%">${clock(s[3])}<u></u>-${clock(s[4]-s[3])}</div></div>`;
+}
+const keys=()=>`<div class="ks"><button type="button" data-do="prev" aria-label="Previous">${PREV}</button><button type="button" data-do="play" aria-label="Play or pause">${st.playing?PAUSE:PLAY}</button><button type="button" data-do="next" aria-label="Next">${NEXT}</button></div>`;
+function draw(){
+  $('stage').className='stage '+st.look.toLowerCase();$('lcd').innerHTML=lcd();$('howname').textContent=st.how;$('howtext').textContent=HOW[st.how];
+  const s=song()||['Nothing is playing','','',0,1],c=src()||'empty',from=src()?` from ${src()}`:'';
+  $('square').className=c;$('square').innerHTML=`${src()?`<div class="badge">${src()}</div>`:''}<div class="over"><b>${s[0]}</b><span>${s[1]}</span>${keys()}</div>`;
+  $('strip').style.setProperty('--at',s[3]/s[4]*100+'%');$('strip').innerHTML=`<div class="art ${c}"></div><div><b>${s[0]}</b><span>${s[1]}${from}</span>${keys()}</div><u></u>`;
+  document.querySelectorAll('.picks button').forEach(b=>b.setAttribute('aria-pressed',st[b.dataset.k]===b.textContent));
+}
+document.addEventListener('click',e=>{const d=e.target.closest('[data-do]')?.dataset.do;if(!d)return;if(d==='menu'){st.view='menu';st.sel=st.how[0]==='A'?4:3}else if(d==='open')st.view='song';else if(d==='play')st.playing=!st.playing;else st.n++;draw()});
+for(const [k,label,names] of [['how','How to get there',Object.keys(HOW)],['source','Playing now',['Spotify','Safari','Nothing']],['look','Appearance',['Light','Dark']]]){const l=document.createElement('span');l.textContent=label;const box=document.createElement('div');box.append(...names.map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.dataset.k=k;b.onclick=()=>{st[k]=n;st.n=0;draw()};return b}));$('picks').append(l,box)}
+draw();
+</script>
+</body></html>

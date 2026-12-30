@@ -51,6 +51,7 @@ import com.programmersbox.clickwheel.ui.Glyph
 import com.programmersbox.clickwheel.ui.Glyphs
 import com.programmersbox.clickwheel.ui.Label
 import com.programmersbox.clickwheel.ui.LocalPalette
+import com.programmersbox.clickwheel.ui.keepDrawn
 import com.programmersbox.clickwheel.ui.keepFromBackSwipe
 
 /**
@@ -176,11 +177,15 @@ fun ClickWheel(
           rotationX = tiltX
           rotationY = tiltY
           cameraDistance = 14f * density
-        }
-        .clip(CircleShape)
-        .background(Brush.verticalGradient(palette.wheel.toList()))
-        .border(1.dp, palette.wheelEdge, CircleShape)
-        .drawBehind {
+        },
+    ) {
+      Box(
+        Modifier.matchParentSize().keepDrawn().clip(CircleShape)
+          .background(Brush.verticalGradient(palette.wheel.toList()))
+          .border(1.dp, palette.wheelEdge, CircleShape),
+      )
+      Box(
+        Modifier.matchParentSize().clip(CircleShape).drawBehind {
           if (glow > 0f) {
             val radius = 65.dp.toPx()
             drawCircle(
@@ -189,7 +194,7 @@ fun ClickWheel(
             )
           }
         },
-    ) {
+      )
       WheelKey("Menu, go back", { press(WheelButton.Menu) }, Modifier.align(Alignment.TopCenter).offset(y = 8.dp)) {
         Label("MENU", 15.sp, palette.wheelLabel)
       }
@@ -249,6 +254,7 @@ private fun CenterButton(
         scaleX = scale
         scaleY = scale
       }
+      .keepDrawn()
       .clip(CircleShape)
       .background(bodyColor)
       .background(Brush.verticalGradient(LocalPalette.current.center.toList()))

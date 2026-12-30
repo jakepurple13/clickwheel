@@ -6,7 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -33,6 +35,12 @@ fun Label(
     overflow = TextOverflow.Ellipsis, maxLines = maxLines,
   )
 }
+
+/**
+ * Keeps what is drawn here as a picture until it changes. Slow graphics chips cannot paint the large gradients of
+ * the player again for every frame.
+ */
+fun Modifier.keepDrawn() = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
 
 /** Icons as path data in a 24 by 24 box. */
 object Glyphs {
