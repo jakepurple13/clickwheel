@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.programmersbox.clickwheel.model.ThemeColor
@@ -128,7 +129,7 @@ fun RowList(
 }
 
 @Composable
-private fun RowItem(
+internal fun RowItem(
   row: Row,
   isSelected: Boolean,
   height: Dp,
@@ -138,6 +139,7 @@ private fun RowItem(
   theme: ThemeColor?,
   scrollbar: Boolean,
   modifier: Modifier,
+  text: TextUnit = 14.sp,
 ) {
   val color = if (isSelected) Color.White else Ink
   Row(
@@ -152,7 +154,7 @@ private fun RowItem(
     }
     Column(Modifier.weight(1f)) {
       val song = row.song
-      Label(row.label, 14.sp, color, if (song != null) Modifier.sharedTitle(song.id) else Modifier)
+      Label(row.label, text, color, if (song != null) Modifier.sharedTitle(song.id) else Modifier)
       if (tall && row.sub != null) Label(row.sub, 11.sp, if (isSelected) color else InkSoft, weight = FontWeight.Normal)
     }
     val action = row.action

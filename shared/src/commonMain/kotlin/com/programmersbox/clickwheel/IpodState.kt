@@ -37,6 +37,10 @@ class IpodState(
   var flash by mutableIntStateOf(0)
     private set
 
+  /** True after moving with keys, when a touch display must show which row is selected. */
+  var pointing by mutableStateOf(false)
+    private set
+
   private data class RowsKey(val route: Route, val library: Library?, val settings: Settings?)
   private var cached: Pair<RowsKey, List<Row>>? = null
 
@@ -55,6 +59,7 @@ class IpodState(
     val route = top
     if (route is Route.Deal) return false
     if (route == Route.NowPlaying) return if (seeking) seek(steps) else vm.changeVolume(steps)
+    pointing = true
     val count = rows(route).size
     if (count == 0) return false
     val before = selected(route)
@@ -95,7 +100,6 @@ class IpodState(
       Action.CycleAppearance -> vm.update { it.copy(appearance = it.appearance.next()) }
       Action.CycleStyle -> vm.update { it.copy(style = it.style.next()) }
       Action.ToggleFullScreen -> vm.update { it.copy(fullScreen = !it.fullScreen) }
-      Action.ToggleKeepOnTop -> vm.update { it.copy(keepOnTop = !it.keepOnTop) }
       Action.ToggleShuffle -> vm.update { it.copy(shuffle = !it.shuffle) }
       Action.CycleRepeat -> vm.update { it.copy(repeat = it.repeat.next()) }
       Action.ToggleClicker -> vm.update { it.copy(clicker = !it.clicker) }
@@ -109,6 +113,7 @@ class IpodState(
 
   fun tap(index: Int) {
     val route = top
+    pointing = false
     vm.selection[route] = index
     if (route == Route.Theme) vm.previewTheme = ThemeColor.entries[index]
     select()
@@ -124,6 +129,11 @@ class IpodState(
       flash++
     }
     return true
+  }
+
+  fun hold(index: Int) {
+    vm.selection[top] = index
+    hold()
   }
 
   fun press(button: WheelButton) {
@@ -144,6 +154,19 @@ class IpodState(
     val playing = vm.player.now.songId ?: return
     val index = rows(top).indexOfFirst { it.song?.id == playing }
     if (index >= 0) vm.selection[top] = index
+  }
+
+  /** Leaves every screen but the first. */
+  fun home() {
+    pointing = false
+    if (top == Route.Theme) vm.previewTheme = null
+    seeking = false
+    while (stack.size > 1) stack.removeAt(stack.lastIndex)
+  }
+
+  fun go(route: Route) {
+    pointing = false
+    open(route)
   }
 
   /** Starts the shuffled queue and swaps the dealt cards for Now Playing. */

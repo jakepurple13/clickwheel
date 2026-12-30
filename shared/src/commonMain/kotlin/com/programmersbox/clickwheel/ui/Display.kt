@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -31,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -58,34 +56,34 @@ val DisplayWidth = 290.dp
 val DisplayHeight = 232.dp
 private const val IsDeal = "isDeal"
 
-@OptIn(ExperimentalSharedTransitionApi::class)
+/** What the tall player shows. The caller draws the bezel around it. */
 @Composable
-fun Display(state: IpodState, modifier: Modifier = Modifier) {
-  Column(
-    modifier
-      .size(DisplayWidth + 10.dp, DisplayHeight + 10.dp)
-      .background(LocalPalette.current.bezel, RoundedCornerShape(12.dp))
-      .padding(5.dp)
-      .clip(RoundedCornerShape(7.dp))
-      .background(LocalPalette.current.screen),
-  ) {
+fun Display(state: IpodState) {
+  Column(Modifier.fillMaxSize().background(LocalPalette.current.screen)) {
     Header(state)
     if (!state.vm.hasPermission) {
       Message("Clickwheel needs your music", "Press the middle button and allow access to the audio files on this device.")
       return@Column
     }
-    SharedTransitionLayout(Modifier.fillMaxSize().clipToBounds()) {
-      CompositionLocalProvider(LocalSharedScope provides this, LocalArt provides state.vm.art) {
-        NavDisplay(
-          backStack = state.stack,
-          onBack = state::back,
-          sharedTransitionScope = this,
-          transitionSpec = { if (leavesDeal(initialState)) fade() else slide(1) },
-          popTransitionSpec = { slide(-1) },
-          predictivePopTransitionSpec = { slide(-1) },
-          entryProvider = { key: NavKey -> NavEntry(key, metadata = mapOf(IsDeal to (key is Route.Deal))) { Screen(key as Route, state) } },
-        )
-      }
+    Screens(state) { Screen(it, state) }
+  }
+}
+
+/** The open screens, sliding in and out with covers and titles flying between them. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Screens(state: IpodState, screen: @Composable (Route) -> Unit) {
+  SharedTransitionLayout(Modifier.fillMaxSize().clipToBounds()) {
+    CompositionLocalProvider(LocalSharedScope provides this, LocalArt provides state.vm.art) {
+      NavDisplay(
+        backStack = state.stack,
+        onBack = state::back,
+        sharedTransitionScope = this,
+        transitionSpec = { if (leavesDeal(initialState)) fade() else slide(1) },
+        popTransitionSpec = { slide(-1) },
+        predictivePopTransitionSpec = { slide(-1) },
+        entryProvider = { key: NavKey -> NavEntry(key, metadata = mapOf(IsDeal to (key is Route.Deal))) { screen(key as Route) } },
+      )
     }
   }
 }
@@ -124,13 +122,18 @@ private fun Screen(route: Route, state: IpodState) {
               MenuPreview(album, Modifier.weight(1f))
             }
           }
-          vm.library == null -> Message("Looking for music", "This takes a moment the first time.")
-          route == Route.OnTheGo -> Message("No songs yet", "Hold the middle button on any song to add it here.")
-          else -> Message("No music found", vm.device.music.emptyHint)
+          else -> EmptyMessage(route, state, "Hold the middle button on any song to add it here.")
         }
       }
     }
   }
+}
+
+@Composable
+internal fun EmptyMessage(route: Route, state: IpodState, onTheGoHint: String) = when {
+  state.vm.library == null -> Message("Looking for music", "This takes a moment the first time.")
+  route == Route.OnTheGo -> Message("No songs yet", onTheGoHint)
+  else -> Message("No music found", state.vm.device.music.emptyHint)
 }
 
 @Composable

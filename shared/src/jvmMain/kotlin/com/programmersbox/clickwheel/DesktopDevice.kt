@@ -31,7 +31,7 @@ class DesktopDevice {
     player = player,
     volume = AppVolume(engine),
     settings = PreferenceDataStoreFactory.create { File(dataFolder(), "settings.preferences_pb") },
-    features = Features(fullScreen = false, haptics = false, keepOnTop = true),
+    features = Features(fullScreen = false, haptics = false),
   )
 
   init {

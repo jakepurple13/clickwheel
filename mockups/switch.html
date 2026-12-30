@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Switching between tall and square</title>
+<style>
+  :root { --page:#eceef0; --text:#1c2025; --soft:#555c65; --panel:#fff; --edge:#d3d7dc; --desk:#c9d0d8; color-scheme:light }
+  @media (prefers-color-scheme:dark) { :root { --page:#1b1d21; --text:#eef0f3; --soft:#adb4bd; --panel:#26292e; --edge:#3a3e45; --desk:#33383f; color-scheme:dark } }
+  * { box-sizing:border-box }
+  body { margin:0; padding:32px 24px 48px; background:var(--page); color:var(--text); font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif }
+  main { max-width:1060px; margin:auto; display:grid; grid-template-columns:minmax(0,460px) minmax(0,1fr); gap:40px; align-items:start }
+  h1 { font-size:30px; line-height:1.2; margin:0 0 8px; letter-spacing:-.02em } h2 { font-size:17px; margin:26px 0 8px }
+  p { margin:0; max-width:60ch }
+  .desk { background:var(--desk); border-radius:14px; height:770px; padding-top:32px; display:flex; justify-content:center; align-items:flex-start }
+  .choice { display:grid; gap:8px } .set { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+  aside button { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--edge); border-radius:8px; padding:6px 13px; cursor:pointer }
+  aside button[aria-pressed=true] { background:#2f6fb5; border-color:#2f6fb5; color:#fff }
+  .choice button { text-align:left; padding:10px 14px } .choice b { display:block } .choice span { opacity:.85; font-size:15px }
+  aside .go { background:#2f6fb5; border-color:#2f6fb5; color:#fff; padding:9px 20px; margin-top:18px }
+  aside .dot { width:30px; height:30px; padding:0; border-radius:50%; border:2px solid var(--panel); outline:1px solid var(--edge) } aside .dot,aside .dot[aria-pressed=true] { background:var(--dot) } aside .dot[aria-pressed=true] { outline:3px solid #2f6fb5 }
+  label { display:flex; gap:9px; align-items:center } input { width:19px; height:19px; accent-color:#2f6fb5 }
+  :focus-visible { outline:3px solid #2f6fb5; outline-offset:2px }
+  @media (max-width:860px) { main { grid-template-columns:minmax(0,1fr) } }
+
+  /* Everything that moves shares one duration and curve, so the parts stay together. */
+  .win { --t:calc(var(--ms)*1ms); --ease:cubic-bezier(.3,.9,.25,1); position:relative; width:360px; height:706px; border-radius:34px; overflow:hidden; user-select:none; color:var(--ink);
+    background:linear-gradient(112deg,var(--sh1),transparent 30%,var(--sh2) 60%,var(--sh3)),var(--color); box-shadow:inset 0 1px #ffffff80,inset 0 0 0 1px #00000026,0 20px 44px #0006 }
+  .win,.win .m { transition:all var(--t) var(--ease) } .win.jump,.win.jump * { transition:none!important }
+  .win.square { height:366px; border-radius:40px }
+  .m { position:absolute }
+  .screen { left:17px; top:30px; width:326px; height:262px; border-radius:14px; background:var(--screen); box-shadow:0 0 0 5px var(--bezel) inset; overflow:hidden }
+  .square .screen { left:19px; top:28px; width:322px; height:319px; border-radius:25px }
+  .inner { left:5px; top:5px; right:5px; bottom:5px; border-radius:9px; overflow:hidden } .square .inner { border-radius:21px }
+  .head { left:0; right:0; top:0; height:28px; display:grid; place-items:center; font-weight:700; background:linear-gradient(var(--h1),var(--h2)) } .square .head { opacity:0; top:-28px }
+  .art { left:14px; top:50px; width:112px; height:112px; background:radial-gradient(circle at 70% 28%,#ffe3a8 0 17%,transparent 17.6%),linear-gradient(#f08a5d 0 52%,#7a3b69 52% 74%,#3b2147 74%) } .square .art { left:0; top:0; width:312px; height:309px }
+  .shade { inset:35% 0 0; background:linear-gradient(transparent,#000c 55%); opacity:0 } .square .shade { opacity:1 }
+  .names { left:140px; top:54px; line-height:1.35 } .names b { font-size:17px; display:block } .names span { font-size:14px; display:block } .names .x { transition:opacity calc(var(--t)*.5) }
+  .square .names { left:18px; top:186px; color:#fff } .square .names .x { opacity:0 } .square .names b { font-size:19px }
+  .meter { left:14px; right:14px; bottom:26px; height:11px; border:1px solid #8b9199; background:linear-gradient(90deg,#4e9ae0 38%,transparent 38%) } .square .meter { left:18px; right:18px; bottom:67px; height:6px; border-color:transparent; border-radius:3px; background:linear-gradient(90deg,#fff 38%,#fff5 38%) }
+  .ctl { left:18px; right:18px; bottom:8px; height:48px; display:flex; justify-content:space-between; align-items:center; color:#fff; opacity:0; transform:translateY(30px) } .square .ctl { opacity:1; transform:none } .ctl svg { width:64px; height:25px }
+  .rows { inset:28px 0 0 } .rows div { height:30px; padding:0 12px; display:flex; align-items:center; font-weight:700; font-size:16px } .rows div:first-child { background:linear-gradient(var(--sel1),var(--sel2)); color:#fff }
+  .square .rows { opacity:0; transform:scale(1.15) }
+  .home { inset:0; background:#0c0e11; color:#fff; display:grid; grid-template:1fr 1fr/1fr 1fr; padding:12px 14px 18px; opacity:0; transform:scale(.8) } .square .home { opacity:1; transform:none }
+  .home div { display:grid; justify-items:center; align-content:center; gap:7px; font-weight:700; font-size:15px } .home i { width:78px; height:78px; border-radius:18px; display:grid; place-items:center; background:linear-gradient(#ffffff30,#0000 60%),var(--c); box-shadow:inset 0 1px #ffffff66 } .home svg { width:38px; height:38px }
+  .playing .rows,.playing .home,.menu .art,.menu .names,.menu .meter,.menu .shade,.menu .ctl { display:none }
+  svg { fill:currentColor; display:block }
+  .wheel { left:26px; top:344px; width:308px; height:308px; border-radius:50%; background:linear-gradient(var(--w1),var(--w2)); box-shadow:0 0 0 1px var(--we); color:var(--wl); font-weight:700 }
+  .wheel>* { position:absolute; transform:translate(-50%,-50%) } .wheel svg { height:15px; width:32px } .hub { width:35%; height:35%; left:50%; top:50%; border-radius:50%; background:linear-gradient(var(--c1),var(--c2)),var(--color); box-shadow:0 0 0 1px var(--we) }
+  /* Shrink: the wheel lands on the play button. */ :is(.shrink,.spin,.swing).square .wheel { transform:translateY(-184px) scale(.13); opacity:0 } :is(.shrink,.spin,.swing) .wheel { z-index:2 }
+  :is(.shrink,.spin,.swing).square .wheel { transition:transform var(--t) var(--ease),opacity calc(var(--t)*.35) linear calc(var(--t)*.4) }
+  :is(.shrink,.spin,.swing) .ctl { transition-delay:calc(var(--t)*.25) } :is(.shrink,.spin,.swing).square.menu .wheel { transform:translateY(-300px) scale(.13) }
+
+  /* Both: slower, and the wheel travels late enough to be seen landing after the turn. */
+  .spin,.swing { --ease:cubic-bezier(.55,.05,.25,1) }
+  .spin.square .wheel { transition:transform calc(var(--t)*.82) var(--ease) calc(var(--t)*.18),opacity calc(var(--t)*.14) linear calc(var(--t)*.82) }
+  .spin.square .ctl { transition-delay:calc(var(--t)*.55); transition-duration:calc(var(--t)*.4) }
+  .back { position:absolute; inset:0; z-index:5; opacity:0; pointer-events:none; display:grid; place-items:center; transform:scaleX(-1); background:linear-gradient(100deg,#8e959c,#f4f6f8 24%,#aab1b8 46%,#e9edf0 62%,#90979e 84%,#c9cfd4); color:#5d646c; font-weight:700; font-size:24px; letter-spacing:-.01em; text-shadow:0 1px #fffa }
+  .dark .back { background:linear-gradient(100deg,#3c4147,#8b9299 24%,#4b5157 46%,#7b8289 62%,#373c41 84%,#5b6167); color:#23272b; text-shadow:0 1px #fff3 }
+
+  .buttons { position:absolute; z-index:3; top:5px; display:flex; opacity:0; transition:opacity .18s } .win:hover .buttons,.win:focus-within .buttons,.hint .buttons { opacity:1 }
+  .buttons button { border:0; padding:0; background:none; cursor:pointer; display:grid; place-items:center; color:var(--onbody); width:22px; height:22px }
+  .buttons svg { fill:none; stroke:currentColor; stroke-width:1.300 }
+  .Mac .buttons { left:20px } .Mac .buttons button::before { content:""; width:12px; height:12px; border-radius:50%; background:var(--k); box-shadow:inset 0 0 0 .5px #0003; grid-area:1/1 } .Mac .buttons svg { width:8px; height:8px; grid-area:1/1; color:#000a; opacity:0 } .Mac .buttons:hover svg { opacity:1 }
+  .Windows .buttons { right:20px; gap:2px } .Windows .buttons button { width:34px; height:26px; border-radius:6px } .Windows .buttons button:hover { background:#8884 } .Windows .buttons .close:hover { background:#c42b1c; color:#fff } .Windows .buttons svg { width:11px; height:11px }
+  .Linux .buttons { right:20px; gap:4px } .Linux .buttons button { border-radius:50%; background:#8885 } .Linux .buttons svg { width:9px; height:9px }
+  .Mac .close,.Mac .min { order:0 } .Windows .min,.Linux .min { order:0 } .Windows .size,.Linux .size { order:1 } .Windows .close,.Linux .close { order:2 }
+
+  .light { --screen:#fff; --ink:#15181c; --bezel:#101214; --h1:#fff; --h2:#d4d9de; --sel1:#4e9ae0; --sel2:#2468be; --w1:#fdfdfd; --w2:#e9ebed; --wl:#6a727a; --we:#00000014; --c1:#0000001a; --c2:#ffffff38; --sh1:#ffffff47; --sh2:#00000014; --sh3:#ffffff33 }
+  .dark { --screen:#101316; --ink:#eef0f3; --bezel:#000; --h1:#3c4148; --h2:#24282d; --sel1:#3b86cf; --sel2:#1f5da6; --w1:#30343a; --w2:#202327; --wl:#bcc4cd; --we:#ffffff14; --c1:#ffffff0d; --c2:#ffffff29; --sh1:#ffffff21; --sh2:#0000002e; --sh3:#ffffff12 }
+</style>
+</head>
+<body><main>
+  <div class="desk" id="desk"></div>
+  <aside>
+    <h1>Switching between tall and square</h1>
+    <p>Point at the player. The third button switches it. The top edge stays where it is, so the button stays under your pointer and you can switch straight back.</p>
+    <button class="go" id="go" type="button">Switch</button>
+    <h2>Animation</h2><div class="choice" id="anim"></div>
+    <h2>Speed</h2><label><input type="checkbox" id="slow"> Slow motion</label>
+    <h2>Screen</h2><div class="set" id="screen"></div>
+    <h2>Buttons</h2><div class="set" id="system"></div>
+    <h2>Color and look</h2><div class="set" id="color"></div><div class="set" id="mode" style="margin-top:10px"></div>
+  </aside>
+</main>
+<script>
+const COLORS={Blue:['#4a9ccc','#1d4a66'],Green:['#8fbf4d','#3d5a22'],Pink:['#e0709c','#6d2c48'],Silver:['#c3c7cb','#3f444a'],Orange:['#ee8b3a','#7d4316'],Black:['#33363b','#17181a']};
+const ANIMS=[['shrink','1. Wheel becomes the play button','The wheel shrinks into the middle of the controls while the cover grows to fill the screen.'],['flip','3. Turn around','The player spins, and the other shape is on its back.'],['spin','4. Both: full turn','The player makes one full turn, showing its steel back, and the wheel lands on the play button as it comes round.'],['swing','5. Both: gentle swing','The same as 1, while the player swings to the side and back.']];
+const state={square:false,anim:'spin',screen:'Now Playing',system:'Mac',color:'Blue',mode:matchMedia('(prefers-color-scheme:dark)').matches?'Dark':'Light'};
+const q=new URLSearchParams(location.search);for(const k in state)if(q.has(k))state[k]=k==='square'?q.get(k)==='1':q.get(k);
+const LENGTH={shrink:520,flip:520,spin:1000,swing:620},SLOW=3600;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches, slow=document.getElementById('slow');
+const svg=(b,d)=>`<svg viewBox="${b}" aria-hidden="true"><path d="${d}"/></svg>`;
+const prev='M23 2 13 10 23 18ZM13 2 3 10 13 18ZM1 2h2v16H1z',next='M1 2 11 10 1 18ZM11 2 21 10 11 18ZM21 2h2v16h-2z';
+const tiles=[['Playing','#d9603b','M4 2 21 12 4 22Z'],['Music','#3f86c9','M9 3 21 1v15a4 3.3 0 1 1-3-3.2V6l-6 1v12a4 3.3 0 1 1-3-3.2z'],['Shuffle','#5d9a3c','M2 5h5l9 11h2v-3l5 4.500-5 4.500v-3h-4L6 8H2zM2 16h4l2-2.500 2 2.400L7.500 19H2zM12 8l2-3h4V2l5 4.500L18 11V8h-2.500l-1.700 2.300z'],['Settings','#6c747e','M10 1h4l.6 3 2.200 1 2.600-1.700 2.800 2.800-1.700 2.600 1 2.200 3 .6v4l-3 .6-1 2.200 1.700 2.600-2.800 2.800-2.600-1.700-2.200 1-.6 3h-4l-.6-3-2.200-1-2.600 1.700-2.800-2.800 1.700-2.600-1-2.200-3-.6v-4l3-.6 1-2.200L2.800 6.100l2.800-2.800L8.200 5l1.200-1zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z']];
+const desk=document.getElementById('desk');
+desk.innerHTML=`<div class="win hint" id="win"><div class="buttons"><button type="button" class="close" aria-label="Close" style="--k:#ff5f57">${svg('0 0 10 10','M1 1 9 9M9 1 1 9')}</button><button type="button" class="min" aria-label="Minimize" style="--k:#febc2e">${svg('0 0 10 10','M1 5H9')}</button><button type="button" class="size" id="size" style="--k:#28c840"></button></div>
+<div class="m screen"><div class="m inner"><div class="m art"></div><div class="m shade"></div><div class="m head"><span id="title"></span></div><div class="m names"><b>Harbor at Noon</b><span>The Paper Boats</span><span class="x">Slow Weather</span><span class="x">3 of 11</span></div><div class="m meter"></div><div class="m ctl">${svg('0 0 24 20',prev)}${svg('0 0 20 20','M3 1h5v18H3zM12 1h5v18h-5z')}${svg('0 0 24 20',next)}</div>
+<div class="m rows"><div>Music</div><div>Shuffle Songs</div><div>Settings</div><div>Now Playing</div></div><div class="m home">${tiles.map(([n,c,d])=>`<div><i style="--c:${c}">${svg('0 0 24 24',d)}</i>${n}</div>`).join('')}</div></div></div>
+<div class="m wheel"><span style="left:50%;top:13%">MENU</span><span style="left:14%;top:50%">${svg('0 0 20 10','M18 0 9 5 18 10ZM9 0 0 5 9 10Z')}</span><span style="left:86%;top:50%">${svg('0 0 20 10','M0 0 9 5 0 10ZM9 0 18 5 9 10Z')}</span><span style="left:50%;top:87%">${svg('0 0 22 10','M0 0 9 5 0 10ZM12 0h3v10h-3zM18 0h3v10h-3z')}</span><div class="hub"></div></div><div class="back" id="back" aria-hidden="true">Clickwheel</div></div>`;
+const win=document.getElementById('win'),size=document.getElementById('size');
+function draw(){
+  const d=+(state.mode==='Dark'),c=COLORS[state.color][d],hint=win.classList.contains('hint'),jump=win.classList.contains('jump');
+  win.className=`win ${state.anim} ${state.square?'square':'tall'} ${state.screen==='Menu'?'menu':'playing'} ${state.mode.toLowerCase()}${hint?' hint':''}${jump?' jump':''}`;
+  desk.className=`desk ${state.system}`; win.style.setProperty('--color',c); win.style.setProperty('--ms',calm?0:slow.checked?SLOW:LENGTH[state.anim]);
+  const lum=[1,3,5].reduce((a,i,k)=>a+parseInt(c.substr(i,2),16)*[.3,.59,.11][k],0); win.style.setProperty('--onbody',lum>125?'#15181c':'#f3f5f7');
+  document.getElementById('title').textContent=state.screen==='Menu'?'Clickwheel':'Now Playing';
+  // The icon shows the shape you will get.
+  size.innerHTML=state.square?svg('0 0 10 10','M2.500 .7h5v8.600h-5z'):svg('0 0 10 10','M1 1.500h8v7H1z'); size.title=state.square?'Tall player':'Square player'; size.setAttribute('aria-label',size.title);
+  document.querySelectorAll('aside [data-key]').forEach(b=>{b.setAttribute('aria-pressed',state[b.dataset.key]===b.dataset.v);if(b.classList.contains('dot'))b.style.setProperty('--dot',COLORS[b.dataset.v][d])});
+}
+let busy=false;
+async function toggle(){
+  if(busy)return; const ms=slow.checked?SLOW:620;
+  if(state.anim!=='flip'||calm){
+    const both=!calm&&(state.anim==='spin'||state.anim==='swing'),duration=slow.checked?SLOW:LENGTH[state.anim],way=state.square?-1:1;
+    state.square=!state.square;draw();if(!both)return;
+    busy=true;const at=(d,offset,easing='linear')=>({transform:`perspective(1900px) rotateY(${d*way}deg)`,offset,easing});
+    const move=state.anim==='spin'
+      ?win.animate([at(0,0,'cubic-bezier(.5,0,.8,.6)'),at(90,.22),at(270,.46,'cubic-bezier(.2,.4,.4,1)'),at(360,.72),at(360,1)],{duration})
+      :win.animate([at(0,0,'ease-in-out'),at(34,.4,'ease-in-out'),at(0,1)],{duration});
+    if(state.anim==='spin')document.getElementById('back').animate([{opacity:0,offset:0,easing:'step-end'},{opacity:1,offset:.22,easing:'step-end'},{opacity:0,offset:.46},{opacity:0,offset:1}],{duration});
+    await move.finished;busy=false;return;
+  }
+  busy=true; const turn=(a,b,e)=>win.animate([{transform:`perspective(1100px) rotateY(${a}deg)`},{transform:`perspective(1100px) rotateY(${b}deg)`}],{duration:ms/2,easing:e,fill:'forwards'});
+  const first=turn(0,90,'ease-in'); await first.finished; win.classList.add('jump'); state.square=!state.square; draw(); win.offsetWidth;
+  const second=turn(-90,0,'ease-out'); first.cancel(); await second.finished; second.cancel(); win.classList.remove('jump'); busy=false;
+}
+size.onclick=toggle; document.getElementById('go').onclick=toggle; slow.onchange=draw;
+win.addEventListener('pointerleave',()=>win.classList.remove('hint'));
+function group(key,items,make){document.getElementById(key).append(...items.map(i=>{const b=document.createElement('button');b.type='button';b.dataset.key=key;b.dataset.v=Array.isArray(i)?i[0]:i;make(b,i);b.onclick=()=>{if(busy)return;state[key]=b.dataset.v;draw();if(key==='anim')toggle()};return b}))}
+const text=(b,i)=>b.textContent=i;
+group('anim',ANIMS,(b,[,n,t])=>b.innerHTML=`<b>${n}</b><span>${t}</span>`);group('screen',['Now Playing','Menu'],text);group('system',['Mac','Windows','Linux'],text);
+group('color',Object.keys(COLORS),(b,i)=>{b.className='dot';b.title=i;b.setAttribute('aria-label',i)});group('mode',['Light','Dark'],text);
+win.classList.add('jump');draw();win.offsetWidth;win.classList.remove('jump');
+// Lets a screenshot stop part way: ?freeze=0.4
+if(q.has('freeze')){slow.checked=true;draw();setTimeout(()=>{toggle();setTimeout(()=>document.getAnimations().forEach(a=>{a.pause();a.currentTime=SLOW*q.get('freeze')}),30)},50)}
+</script>
+</body></html>

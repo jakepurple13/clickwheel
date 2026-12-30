@@ -33,10 +33,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.LongState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -106,7 +106,7 @@ fun NowPlayingScreen(state: IpodState) {
 }
 
 /** The old song leaves on one side while the new one springs in from the other. */
-private fun <S> AnimatedContentTransitionScope<S>.skip(direction: Int): ContentTransform =
+internal fun <S> AnimatedContentTransitionScope<S>.skip(direction: Int): ContentTransform =
   (slideInHorizontally(spring(0.65f, 320f)) { it * 2 * direction } + fadeIn(tween(120))) togetherWith
     (slideOutHorizontally(tween(260)) { -it * 2 * direction } + fadeOut(tween(220))) using null
 
@@ -121,17 +121,23 @@ private fun VolumeMeter(state: IpodState) {
 }
 
 @Composable
-private fun ProgressMeter(state: IpodState, song: Song) {
-  var position by remember { mutableLongStateOf(state.vm.player.positionMs) }
+internal fun rememberPosition(state: IpodState): LongState {
+  val position = remember { mutableLongStateOf(state.vm.player.positionMs) }
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   LaunchedEffect(lifecycle) {
     lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
       while (true) {
-        position = state.vm.player.positionMs
+        position.longValue = state.vm.player.positionMs
         delay(200)
       }
     }
   }
+  return position
+}
+
+@Composable
+private fun ProgressMeter(state: IpodState, song: Song) {
+  val position by rememberPosition(state)
   val shown = position.coerceIn(0, song.durationMs)
   Row(Modifier.fillMaxSize(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
     Label(time(shown), 11.sp, modifier = Modifier.width(36.dp))

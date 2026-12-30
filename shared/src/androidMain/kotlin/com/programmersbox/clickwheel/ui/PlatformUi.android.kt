@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.core.view.WindowCompat
@@ -49,7 +50,9 @@ actual fun SystemBars(hidden: Boolean, dark: Boolean) {
   val window = LocalActivity.current?.window ?: return
   // Dialogs and other apps can bring the bars back, so apply again each time focus returns.
   val focused = LocalWindowInfo.current.isWindowFocused
-  LaunchedEffect(window, hidden, dark, focused) {
+  // Edge-to-edge puts its own icon color back when the screen changes, for example when a flip phone is closed.
+  val screen = LocalConfiguration.current
+  LaunchedEffect(window, hidden, dark, focused, screen) {
     WindowCompat.getInsetsController(window, window.decorView).apply {
       systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
       isAppearanceLightStatusBars = !dark

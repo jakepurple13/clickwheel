@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Square player options</title>
+<style>
+  :root { --page:#eceef0; --text:#1c2025; --soft:#555c65; --panel:#fff; --edge:#d3d7dc; --desk:#c9d0d8; color-scheme:light }
+  @media (prefers-color-scheme:dark) { :root { --page:#1b1d21; --text:#eef0f3; --soft:#adb4bd; --panel:#26292e; --edge:#3a3e45; --desk:#33383f; color-scheme:dark } }
+  * { box-sizing:border-box }
+  body { margin:0; padding:40px 24px 64px; background:var(--page); color:var(--text); font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif }
+  main { max-width:1240px; margin:auto }
+  h1 { font-size:32px; line-height:1.2; margin:0 0 8px; letter-spacing:-.02em } h2 { font-size:19px; margin:18px 0 4px }
+  p { margin:0; max-width:68ch }
+  .pick { display:flex; flex-wrap:wrap; gap:14px 32px; align-items:center; margin:24px 0 28px; padding:14px 18px; background:var(--panel); border:1px solid var(--edge); border-radius:10px }
+  fieldset { border:0; margin:0; padding:0; display:flex; flex-wrap:wrap; align-items:center; gap:8px } legend { float:left; margin-right:6px }
+  .pick button { font:inherit; color:inherit; background:none; border:1px solid var(--edge); border-radius:7px; padding:5px 12px; cursor:pointer }
+  .pick button[aria-pressed=true] { background:#2f6fb5; border-color:#2f6fb5; color:#fff }
+  .pick .dot { width:30px; height:30px; padding:0; border-radius:50%; border:2px solid var(--panel); outline:1px solid var(--edge) }
+  .pick .dot,.pick .dot[aria-pressed=true] { background:var(--dot) } .pick .dot[aria-pressed=true] { outline:3px solid #2f6fb5 }
+  button:focus-visible { outline:3px solid #2f6fb5; outline-offset:2px }
+  .options { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:24px } article p { color:var(--soft) }
+  .desk { background:var(--desk); border-radius:14px; height:440px; display:grid; place-items:center }
+
+  /* Desktop: a 340 square. Half screen: the lower part of a 360 x 780 phone in split screen. */
+  .body { position:relative; width:340px; height:340px; overflow:hidden; user-select:none; touch-action:none; color:var(--ink);
+    background:linear-gradient(112deg,var(--sh1),transparent 30%,var(--sh2) 60%,var(--sh3)),var(--color); border-radius:40px; box-shadow:inset 0 1px #ffffff80,inset 0 0 0 1px #00000026,0 20px 44px #0006 }
+  .phone { display:contents }
+  .half .phone { display:flex; flex-direction:column; width:360px; height:780px; zoom:.53; border:9px solid #0b0c0e; border-radius:44px; overflow:hidden; background:#0b0c0e; gap:8px }
+  .half .phone::before { content:"Another app"; flex:1; display:grid; place-items:center; background:#e6e9ec; color:#6b727b; font-size:20px }
+  .half .body { width:342px; height:376px; border-radius:0; box-shadow:none }
+  .hit { position:absolute; border:0; background:none; padding:0; color:inherit; font:inherit; cursor:pointer }
+  .screen { position:absolute; overflow:hidden; background:var(--screen) }
+  .art { background:radial-gradient(circle at 70% 28%,#ffe3a8 0 17%,transparent 17.6%),linear-gradient(#f08a5d 0 52%,#7a3b69 52% 74%,#3b2147 74%) }
+  svg { display:block; fill:currentColor }
+  .row { display:flex; justify-content:space-between; align-items:center; font-weight:700; padding:0 12px; width:100%; text-align:left }
+  .row.on { background:linear-gradient(var(--sel1),var(--sel2)); color:#fff }
+  .head { height:25px; display:grid; place-items:center; font-weight:700; font-size:14px; background:linear-gradient(var(--h1),var(--h2)) }
+  .meter { height:9px; border:1px solid #8b9199; background:linear-gradient(90deg,#4e9ae0 38%,transparent 38%) }
+  .wheel { position:absolute; border-radius:50%; background:linear-gradient(var(--w1),var(--w2)); box-shadow:0 0 0 1px var(--we); color:var(--wl); font-weight:700; cursor:grab }
+  .wheel > * { position:absolute; transform:translate(-50%,-50%) }
+
+  /* A: touch only */
+  .A .screen { inset:20px; border-radius:24px; background:#0c0e11; color:#fff; box-shadow:0 0 0 4px var(--bezel) } .half .A .screen { inset:0; border-radius:0; box-shadow:none }
+  .home { position:absolute; inset:0 0 22px; display:grid; grid-template:1fr 1fr/1fr 1fr; padding:16px 14px 0 }
+  .home button { position:static; display:grid; justify-items:center; align-content:center; gap:7px; font-size:15px; font-weight:700 }
+  .tile { width:78px; height:78px; border-radius:18px; display:grid; place-items:center; background:linear-gradient(#ffffff30,#0000 60%),var(--t); box-shadow:inset 0 1px #ffffff66 } .tile svg { width:40px; height:40px }
+  .dots { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); display:flex; gap:8px } .dots i { width:7px; height:7px; border-radius:50%; background:#fff5 } .dots i:first-child { background:#fff }
+  .full { position:absolute; inset:0 } .full .art { position:absolute; inset:0 }
+  .over { position:absolute; inset:auto 0 0; padding:44px 18px 16px; background:linear-gradient(transparent,#000c 45%); transition:opacity .2s } .over b { font-size:19px; display:block } .over span { font-size:15px; opacity:.88 }
+  .keys { display:flex; justify-content:space-between; align-items:center; margin-top:10px } .keys button { position:static; width:64px; height:48px; display:grid; place-items:center } .keys svg { height:26px }
+  .homekey { left:10px; top:10px; width:44px; height:44px; border-radius:50%; background:#0008; display:grid; place-items:center; color:#fff } .homekey svg { width:20px; height:20px }
+
+  /* B: short body */
+  .B .screen { left:22px; right:22px; top:18px; height:158px; border:5px solid var(--bezel); border-radius:12px } .half .B .screen { height:180px }
+  .B .row { height:24.4px; font-size:15px } .half .B .row { height:28px }
+  .B .wheel { width:142px; height:142px; left:50%; margin-left:-71px; bottom:12px; font-size:11px } .half .B .wheel { width:156px; height:156px; margin-left:-78px }
+  .np { display:grid; grid-template-columns:84px 1fr; gap:12px; padding:11px 12px 0; font-size:13px; line-height:1.35 } .np .art { width:84px; height:84px } .np b { font-size:15px; display:block }
+  .hub { width:37%; height:37%; left:50%; top:50%; border-radius:50%; background:linear-gradient(var(--c1),var(--c2)),var(--color); box-shadow:0 0 0 1px var(--we) }
+
+  /* C: display inside the wheel */
+  .C .wheel { width:316px; height:316px; left:50%; top:50%; margin:-158px 0 0 -158px; font-size:14px }
+  .C .screen { width:206px; height:206px; left:50%; top:50%; margin:-103px 0 0 -103px; border-radius:50%; box-shadow:0 0 0 5px var(--bezel); display:flex; flex-direction:column; justify-content:center }
+  .C .row { justify-content:center; height:34px; font-size:16px } .C .row svg { display:none } .C .row.far { opacity:.45; font-size:14px }
+  .C .full { color:#fff } .C .over { text-align:center; padding:40px 26px 26px } .C .over b { font-size:16px } .C .over span { font-size:13px }
+  .ring { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke-width:7 }
+
+  .light { --screen:#fff; --ink:#15181c; --bezel:#101214; --h1:#fff; --h2:#d4d9de; --sel1:#4e9ae0; --sel2:#2468be; --w1:#fdfdfd; --w2:#e9ebed; --wl:#6a727a; --we:#00000014; --c1:#0000001a; --c2:#ffffff38; --sh1:#ffffff47; --sh2:#00000014; --sh3:#ffffff33 }
+  .dark { --screen:#101316; --ink:#eef0f3; --bezel:#000; --h1:#3c4148; --h2:#24282d; --sel1:#3b86cf; --sel2:#1f5da6; --w1:#30343a; --w2:#202327; --wl:#bcc4cd; --we:#ffffff14; --c1:#ffffff0d; --c2:#ffffff29; --sh1:#ffffff21; --sh2:#0000002e; --sh3:#ffffff12 }
+  @media (prefers-reduced-motion:reduce) { * { transition:none!important } }
+</style>
+</head>
+<body><main>
+  <h1>Square player options</h1>
+  <p>What Clickwheel could turn into when there is no room for the tall player. All three work here: tap, turn the wheels, or scroll over them.</p>
+  <div class="pick">
+    <fieldset id="screens"><legend>Screen</legend></fieldset><fieldset id="places"><legend>Shown</legend></fieldset>
+    <fieldset id="colors"><legend>Color</legend></fieldset><fieldset id="modes"><legend>Look</legend></fieldset>
+  </div>
+  <div class="options" id="options"></div>
+</main>
+<script>
+const COLORS={Blue:['#4a9ccc','#1d4a66'],Green:['#8fbf4d','#3d5a22'],Pink:['#e0709c','#6d2c48'],Silver:['#c3c7cb','#3f444a'],Orange:['#ee8b3a','#7d4316'],Black:['#33363b','#17181a']};
+const OPTIONS=[
+  ['A','A. All touch','Like the square nano. No wheel: big buttons to tap, and the cover fills the screen. Tap the cover to hide or show the controls.'],
+  ['B','B. Short player','Like the short, wide nano. Everything works as it does now, but the wheel is small, about 23 mm across on a phone.'],
+  ['C','C. Display in the wheel','My own idea. The wheel fills the square and the display sits in its middle. Tap the display to select.'],
+];
+const ROWS=['Music','Shuffle Songs','Settings','Now Playing'];
+const state={screen:'Menu',place:'Desktop',color:'Blue',mode:matchMedia('(prefers-color-scheme:dark)').matches?'Dark':'Light',row:0,playing:true,controls:true};
+const q=new URLSearchParams(location.search);for(const k of ['screen','place','color','mode'])if(q.get(k))state[k]=q.get(k);
+const svg=(box,d)=>`<svg viewBox="${box}" aria-hidden="true"><path d="${d}"/></svg>`;
+const I={play:svg('0 0 20 20','M3 1 18 10 3 19Z'),pause:svg('0 0 20 20','M3 1h5v18H3zM12 1h5v18h-5z'),next:svg('0 0 24 20','M1 2 11 10 1 18ZM11 2 21 10 11 18ZM21 2h2v16h-2z'),prev:svg('0 0 24 20','M23 2 13 10 23 18ZM13 2 3 10 13 18ZM1 2h2v16H1z'),
+  pp:svg('0 0 22 10','M0 0 9 5 0 10ZM12 0h3v10h-3zM18 0h3v10h-3z'),ff:svg('0 0 20 10','M0 0 9 5 0 10ZM9 0 18 5 9 10Z'),rw:svg('0 0 20 10','M18 0 9 5 18 10ZM9 0 0 5 9 10Z'),
+  grid:svg('0 0 20 20','M1 1h7v7H1zM12 1h7v7h-7zM1 12h7v7H1zM12 12h7v7h-7z'),note:svg('0 0 24 24','M9 3 21 1v15a4 3.3 0 1 1-3-3.2V6l-6 1v12a4 3.3 0 1 1-3-3.2z'),
+  shuffle:svg('0 0 24 24','M2 5h5l9 11h2v-3l5 4.500-5 4.500v-3h-4L6 8H2zM2 16h4l2-2.500 2 2.400L7.500 19H2zM12 8l2-3h4V2l5 4.500L18 11V8h-2.500l-1.700 2.300z'),
+  gear:svg('0 0 24 24','M10 1h4l.6 3 2.200 1 2.600-1.700 2.800 2.800-1.700 2.600 1 2.200 3 .6v4l-3 .6-1 2.200 1.700 2.600-2.800 2.800-2.600-1.700-2.200 1-.6 3h-4l-.6-3-2.200-1-2.600 1.700-2.800-2.800 1.700-2.600-1-2.200-3-.6v-4l3-.6 1-2.200L2.800 6.100l2.800-2.800L8.200 5l1.200-1zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z')};
+const more=svg('0 0 6 10','M1 0 6 5 1 10 0 9 4 5 0 1Z').replace('<svg','<svg style="height:9px"');
+const hit=(act,label,body,cls='',style='')=>`<button type="button" class="hit ${cls}" data-act="${act}" aria-label="${label}" style="${style}">${body}</button>`;
+const song=c=>`<b>Harbor at Noon</b><span>The Paper Boats</span>${c}`;
+function wheel(inner){return `<div class="wheel" data-wheel>${hit('menu','Menu','MENU','',`left:50%;top:${inner?10:13}%`)}${hit('prev','Previous song',I.rw,'',`left:${inner?9:14}%;top:50%;width:18px`)}${hit('next','Next song',I.ff,'',`left:${inner?91:86}%;top:50%;width:18px`)}${hit('toggle','Play or pause',I.pp,'',`left:50%;top:${inner?90:87}%;width:21px`)}${inner?'':hit('select','Select','','hub')}</div>`}
+const VIEW={
+  A(){ if(state.screen==='Menu')return `<div class="screen"><div class="home">${[['playing','Playing',I.play,'#d9603b'],['','Music',I.note,'#3f86c9'],['shuffle','Shuffle',I.shuffle,'#5d9a3c'],['','Settings',I.gear,'#6c747e']].map(([a,n,i,t])=>hit(a,n,`<span class="tile" style="--t:${t}">${i}</span>${n}`)).join('')}</div><div class="dots"><i></i><i></i></div></div>`;
+    return `<div class="screen"><div class="full" data-act="controls"><div class="art"></div>${state.controls?`${hit('menu','Home',I.grid,'homekey')}<div class="over">${song(`<div class="meter" style="margin-top:12px;height:6px;border:0;border-radius:3px;background:linear-gradient(90deg,#fff 38%,#fff5 38%)"></div><div class="keys">${hit('prev','Previous song',I.prev)}${hit('toggle','Play or pause',state.playing?I.pause:I.play)}${hit('next','Next song',I.next)}</div>`)}</div>`:''}</div></div>` },
+  B(){ return `<div class="screen"><div class="head">${state.screen==='Menu'?'Clickwheel':'Now Playing'}</div>${state.screen==='Menu'?ROWS.map((r,i)=>hit('row'+i,r,`${r}${i===1?'':more}`,`row ${i===state.row?'on':''}`,'position:static')).join(''):`<div class="np"><div class="art"></div><div>${song('<span style="display:block">Slow Weather</span><span>3 of 11</span>')}</div></div><div class="meter" style="margin:9px 12px 0"></div>`}</div>${wheel(false)}` },
+  C(){ const n=ROWS.length,near=[-1,0,1].map(d=>state.row+d);
+    return `${wheel(true)}<div class="screen" data-act="select" style="cursor:pointer">${state.screen==='Menu'?near.map(i=>`<div class="row ${i===state.row?'on':'far'}">${ROWS[i]??''}</div>`).join(''):`<div class="full"><div class="art"></div><div class="over">${song('')}</div><svg class="ring" viewBox="0 0 206 206" aria-hidden="true"><circle cx="103" cy="103" r="99" stroke="#0007"/><circle cx="103" cy="103" r="99" stroke="#4e9ae0" pathLength="100" stroke-dasharray="38 100" transform="rotate(-90 103 103)"/></svg></div>`}</div>` },
+};
+const box=document.getElementById('options');
+box.innerHTML=OPTIONS.map(([id,n,t])=>`<article><div class="desk"><div class="phone"><div class="body ${id}" data-id="${id}"></div></div></div><h2>${n}</h2><p>${t}</p></article>`).join('');
+function draw(){
+  const dark=+(state.mode==='Dark'); box.className=`options ${state.mode.toLowerCase()} ${state.place==='Desktop'?'':'half'}`; box.style.setProperty('--color',COLORS[state.color][dark]);
+  document.querySelectorAll('.body').forEach(b=>b.innerHTML=VIEW[b.dataset.id]());
+  document.querySelectorAll('.pick button').forEach(b=>{b.setAttribute('aria-pressed',state[b.dataset.key]===b.dataset.name);if(b.className==='dot')b.style.setProperty('--dot',COLORS[b.dataset.name][dark])});
+}
+const open=i=>{if(i===1||i===3){state.screen='Now Playing';state.controls=true}};
+function act(a){
+  if(a==='menu')state.screen='Menu'; else if(a==='playing')open(3); else if(a==='shuffle')open(1); else if(a==='toggle')state.playing=!state.playing;
+  else if(a==='controls')state.controls=!state.controls; else if(a==='select'){if(state.screen==='Menu')open(state.row)} else if(a?.startsWith('row')){state.row=+a[3];open(state.row)}
+  draw();
+}
+const step=d=>{if(state.screen!=='Menu')return;const r=Math.min(ROWS.length-1,Math.max(0,state.row+d));if(r!==state.row){state.row=r;draw()}};
+let turn=null,moved=false;
+box.addEventListener('pointerdown',e=>{moved=false;const w=e.target.closest('[data-wheel]');if(!w)return;const r=w.getBoundingClientRect();turn={x:r.x+r.width/2,y:r.y+r.height/2,sum:0};turn.at=Math.atan2(e.clientY-turn.y,e.clientX-turn.x)});
+addEventListener('pointermove',e=>{if(!turn)return;const a=Math.atan2(e.clientY-turn.y,e.clientX-turn.x);let d=a-turn.at;d=Math.atan2(Math.sin(d),Math.cos(d));turn.at=a;turn.sum+=d;while(Math.abs(turn.sum)>.4){const s=Math.sign(turn.sum);turn.sum-=s*.4;moved=true;step(s)}});
+addEventListener('pointerup',()=>turn=null);
+box.addEventListener('click',e=>{if(moved)return;const t=e.target.closest('[data-act]');if(t)act(t.dataset.act)});
+let roll=0;box.addEventListener('wheel',e=>{if(!e.target.closest('.B,.C')||state.screen!=='Menu')return;e.preventDefault();roll+=e.deltaY;while(Math.abs(roll)>40){const s=Math.sign(roll);roll-=s*40;step(s)}},{passive:false});
+function group(id,key,names){document.getElementById(id).append(...names.map(n=>{const b=document.createElement('button');b.type='button';if(key==='color'){b.className='dot';b.title=n;b.setAttribute('aria-label',n)}else b.textContent=n;b.dataset.key=key;b.dataset.name=n;b.onclick=()=>{state[key]=n;draw()};return b}))}
+group('screens','screen',['Menu','Now Playing']);group('places','place',['Desktop','Half a phone screen']);group('colors','color',Object.keys(COLORS));group('modes','mode',['Light','Dark']);draw();
+</script>
+</body></html>

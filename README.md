@@ -16,6 +16,7 @@ A music player for the songs you already have, with a click wheel you turn with 
 - **On-The-Go playlist**: hold the middle button on a song to add it.
 - **Six colors**, each with a light and a dark body.
 - **Two styles**: Simple, or Classic with covers beside the menus and Cover Flow.
+- **Square player** when there is little room, such as in split screen: big buttons to touch, and the cover fills the display.
 - **Plays in the background**, with lock screen controls on Android and iPhone, and media keys and Now Playing on a computer.
 - **Private**: no account, no ads, no streaming.
 
@@ -48,7 +49,17 @@ On a computer, set `CLICKWHEEL_MUSIC` to a folder to search only there.
 
 You can also use the wheel on screen with the mouse, and scroll with a trackpad.
 
-The player has no window frame. Drag it by its metal body, and point at it to see the close and minimize buttons. Settings has **Keep on Top** to hold it above other windows.
+The player has no window frame. Drag it by its metal body, and point at it to see its buttons:
+
+- **Close** and **minimize**.
+- **Change shape**, which turns the player around into a small square one without a wheel, and back.
+- **Pin**, on the other side, which keeps it above other windows.
+
+<p>
+  <img src="docs/images/desktop-square-home.png" width="30%" alt="Home on the square player">
+  <img src="docs/images/desktop-square-playing.png" width="30%" alt="Now Playing on the square player">
+  <img src="docs/images/android-split-screen.png" width="20%" alt="The square player in split screen on Android">
+</p>
 
 ## Build and run
 

@@ -1,6 +1,8 @@
 package com.programmersbox.clickwheel
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.graphics.Point
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -10,10 +12,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.programmersbox.clickwheel.data.MUSIC_PERMISSION
 import com.programmersbox.clickwheel.ui.IpodScreen
+import com.programmersbox.clickwheel.ui.needsSquare
 
 class MainActivity : ComponentActivity() {
   private val vm by viewModels<IpodViewModel> {
@@ -32,6 +36,7 @@ class MainActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    if (!isSmallScreen()) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     val clear = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
     enableEdgeToEdge(clear, clear)
     askedBefore = savedInstanceState?.getBoolean("asked") ?: false
@@ -39,6 +44,14 @@ class MainActivity : ComponentActivity() {
     setContent {
       IpodScreen(rememberIpodState(vm) { permission.launch(MUSIC_PERMISSION) })
     }
+  }
+
+  /** True on screens like the outside of a flip phone. Locked to portrait there, the app would only get a narrow strip. */
+  private fun isSmallScreen(): Boolean {
+    val size = Point()
+    @Suppress("DEPRECATION") windowManager.defaultDisplay.getRealSize(size)
+    val density = resources.displayMetrics.density
+    return needsSquare((minOf(size.x, size.y) / density).dp, (maxOf(size.x, size.y) / density).dp)
   }
 
   override fun onSaveInstanceState(outState: Bundle) {

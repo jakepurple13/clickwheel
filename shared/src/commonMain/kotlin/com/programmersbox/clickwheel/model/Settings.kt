@@ -42,6 +42,8 @@ data class Settings(
   val fullScreen: Boolean = true,
   /** Keeps the desktop window above all others. */
   val keepOnTop: Boolean = false,
+  /** Makes the desktop player square. Other devices choose by the room they have. */
+  val square: Boolean = false,
   val shuffle: Boolean = false,
   val repeat: Repeat = Repeat.Off,
   val clicker: Boolean = true,

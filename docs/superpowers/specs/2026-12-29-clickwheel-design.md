@@ -78,8 +78,10 @@ The app is now one Compose Multiplatform code base. `shared` holds the player, s
 
 - The Music library only offers songs that are on the phone and not protected.
 - Desktop searches every user's folders and attached drives. It skips hidden, system, program and network folders, files that exist only in iCloud, and files under 30 seconds outside the Music folder. Results are remembered, and a new search runs in the background.
-- The desktop window is only the player: see-through, with no frame, using the Nucleus Tao window (option D in `mockups/titlebar.html`). Dragging the metal moves it, and close and minimize appear when the pointer is over it. Keep on Top is a setting. On Linux it asks for an X11 window, because Wayland does not let a window stay on top.
+- The desktop window is only the player: see-through, with no frame, using the Nucleus Tao window (option D in `mockups/titlebar.html`). Dragging the metal moves it, and its buttons appear when the pointer is over it. A pin on the other side keeps it on top, and stays visible while it is on. On Linux it asks for an X11 window, because Wayland does not let a window stay on top.
 - Nucleus' media player was not used: it does not list Ogg or Opus, needs GStreamer on Linux, and FFmpeg would still be needed for tags and covers.
-- The desktop window has a fixed size. Arrow keys or the mouse wheel turn the wheel, Enter selects, Esc goes back, Space plays or pauses.
+- The square player (option A in `mockups/square.html`) has no wheel. Home has two pages of four buttons, lists scroll by touch, and the cover fills Now Playing. Android and iPhone use it when the tall player would be drawn below three quarters of its size, which includes half a phone screen.
+- On desktop a third button changes the shape, with option 4 in `mockups/switch.html`: one full turn that shows a steel back, while the wheel shrinks onto the play button. The display changes while only the back can be seen. The choice is remembered.
+- The desktop window cannot be resized by hand. Arrow keys or the mouse wheel turn the wheel, Enter selects, Esc goes back, Space plays or pauses.
 - The iOS back swipe is off, because it would interrupt the wheel.
 - Each desktop installer must be built on its own system: `./gradlew :desktopApp:packageDmg`, `packageMsi` or `packageDeb`.
