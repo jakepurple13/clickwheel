@@ -44,6 +44,8 @@ dependencies {
 compose.desktop {
   application {
     mainClass = "com.programmersbox.clickwheel.desktop.MainKt"
+    // Otherwise the installers carry the Java that runs Gradle, which may be too old for the app.
+    javaHome = javaToolchains.launcherFor(java.toolchain).get().metadata.installationPath.asFile.path
     jvmArgs("-Dclickwheel.version=$appVersion")
     // Other builds do not look for updates, because a release would replace what is being worked on.
     if (hasProperty("release")) {

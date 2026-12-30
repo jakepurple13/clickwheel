@@ -92,9 +92,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { system: mac, runner: macos-26, task: packageDmg, format: dmg }
-          - { system: windows, runner: windows-latest, task: packageMsi, format: msi }
-          - { system: linux, runner: ubuntu-latest, task: packageDeb, format: deb }
+          - { system: mac, runner: macos-26, task: packageDmg, format: dmg, launcher: ./Clickwheel.app/Contents/MacOS/Clickwheel }
+          - { system: windows, runner: windows-latest, task: packageMsi, format: msi, launcher: ./Clickwheel/Clickwheel.exe }
+          - { system: linux, runner: ubuntu-latest, task: packageDeb, format: deb, launcher: ./Clickwheel/bin/Clickwheel }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
@@ -111,7 +111,12 @@ jobs:
         run: |
           release=()
           if [ "$GITHUB_REF_TYPE" = tag ]; then release=(-Prelease); fi
-          ./gradlew :shared:jvmTest :desktopApp:${{ matrix.task }} "${release[@]}"
+          ./gradlew :shared:jvmTest :desktopApp:createDistributable :desktopApp:${{ matrix.task }} "${release[@]}"
+        shell: bash
+      # Runs the app with the Java packed beside it. Perl stops it when it hangs, for example to show an error.
+      - name: Check that the app starts
+        working-directory: desktopApp/build/compose/binaries/main/app
+        run: perl -e 'alarm 60; exec @ARGV' "${{ matrix.launcher }}" --version
         shell: bash
       # The updater replaces the Mac app from a ZIP.
       - name: Pack the Mac app for the updater

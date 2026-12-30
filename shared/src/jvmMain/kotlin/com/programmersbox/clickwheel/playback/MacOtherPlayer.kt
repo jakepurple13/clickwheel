@@ -105,6 +105,8 @@ class MacOtherPlayer(private val onMain: (() -> Unit) -> Unit) : OtherPlayer {
     onMain { process = started }
     val own = ProcessHandle.current().pid()
     started.inputStream.bufferedReader().forEachLine { line ->
+      // Loaded by now. Waiting for the end would leave the file behind, because the app does not wait for this thread.
+      helper.delete()
       val message = HelperMessage.parse(line) ?: return@forEachLine
       val cover = message.cover?.let(::decode)
       onMain {

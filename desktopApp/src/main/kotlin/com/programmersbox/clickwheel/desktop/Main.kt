@@ -62,7 +62,13 @@ private val isInstalled = System.getProperty("jpackage.app-path") != null
 private val hasOwnData = System.getenv("CLICKWHEEL_DATA") != null
 
 /** The window is see-through and has no frame, so only the player itself shows. */
-fun main(args: Array<String>) = nucleusApplication(args, enableSingleInstance = isInstalled && !hasOwnData) {
+fun main(args: Array<String>) {
+  // Lets the build check that an installer carries everything the app needs to start.
+  if ("--version" in args) return println(System.getProperty("clickwheel.version"))
+  run(args)
+}
+
+private fun run(args: Array<String>) = nucleusApplication(args, enableSingleInstance = isInstalled && !hasOwnData) {
   val updates = remember { Updates.orNull() }
   val desktop = remember { DesktopDevice(updates).also { updates?.beforeRestart = it::close } }
   val icon = remember {
