@@ -28,7 +28,7 @@ val nativePlatform = run {
 dependencies {
   implementation(project(":shared"))
   implementation(libs.compose.desktop)
-  implementation(libs.kotlinx.coroutines.swing)
+  implementation(libs.nucleus.application)
   runtimeOnly("${libs.javacpp.get()}:$nativePlatform")
   runtimeOnly("${libs.ffmpeg.get()}:$nativePlatform")
 }
@@ -44,6 +44,8 @@ compose.desktop {
       macOS {
         bundleID = "com.programmersbox.clickwheel"
         iconFile = file("icons/clickwheel.icns")
+        // Now Playing and the media keys treat the app as a music player.
+        appCategory = "public.app-category.music"
         // macOS asks before an app may look in these places, and shows the reason.
         infoPlist {
           extraKeysRawXml = listOf("DesktopFolder", "DocumentsFolder", "DownloadsFolder", "RemovableVolumes", "NetworkVolumes")

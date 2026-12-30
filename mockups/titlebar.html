@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desktop title bar options</title>
+<style>
+  :root { --page:#eceef0; --text:#1c2025; --soft:#555c65; --panel:#fff; --edge:#d3d7dc; --desk:#c9d0d8; color-scheme:light }
+  @media (prefers-color-scheme:dark) { :root { --page:#1b1d21; --text:#eef0f3; --soft:#adb4bd; --panel:#26292e; --edge:#3a3e45; --desk:#33383f; color-scheme:dark } }
+  * { box-sizing:border-box }
+  body { margin:0; padding:40px 24px 64px; background:var(--page); color:var(--text); font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif }
+  main { max-width:1360px; margin:auto }
+  h1 { font-size:32px; line-height:1.2; margin:0 0 8px; letter-spacing:-.02em }
+  h2 { font-size:19px; margin:18px 0 4px }
+  p { margin:0; max-width:68ch }
+  .controls { display:flex; flex-wrap:wrap; gap:14px 32px; align-items:center; margin:24px 0 28px; padding:14px 18px; background:var(--panel); border:1px solid var(--edge); border-radius:10px }
+  fieldset { border:0; margin:0; padding:0; display:flex; align-items:center; gap:8px }
+  legend { float:left; margin-right:6px }
+  .pick button { font:inherit; color:inherit; background:none; border:1px solid var(--edge); border-radius:7px; padding:5px 12px; cursor:pointer }
+  .pick button[aria-pressed=true] { background:#2f6fb5; border-color:#2f6fb5; color:#fff }
+  .pick .dot { width:30px; height:30px; padding:0; border-radius:50%; border:2px solid var(--panel); outline:1px solid var(--edge) }
+  .pick .dot[aria-pressed=true] { outline:3px solid #2f6fb5; background:var(--dot) } .pick .dot { background:var(--dot) }
+  button:focus-visible { outline:3px solid #2f6fb5; outline-offset:2px }
+  .options { display:grid; grid-template-columns:repeat(auto-fit,minmax(296px,1fr)); gap:24px }
+  .options p { color:var(--soft) }
+  .desk { background:var(--desk); border-radius:14px; padding:26px 0; min-height:600px; display:grid; place-items:center }
+
+  /* The window, at its real 360 x 740 size, shown smaller. */
+  .win { zoom:.74; position:relative; width:360px; height:740px; border-radius:11px; overflow:hidden; display:flex; flex-direction:column;
+    background:linear-gradient(112deg,var(--sh1),var(--sh2) 34%,var(--sh3) 62%,transparent),var(--body); box-shadow:0 0 0 1px #0003,0 22px 50px #0006 }
+  .windows .win { border-radius:8px }
+  .bar { position:relative; flex:none; height:34px; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:600; color:var(--onbody) }
+  .keys { position:absolute; display:flex }
+  .mac .keys { left:13px; top:11px; gap:8px } .mac .keys i { width:12px; height:12px; border-radius:50%; box-shadow:inset 0 0 0 .5px #0003 }
+  .mac .keys svg { display:none }
+  .mac .keys i:nth-child(1) { background:#ff5f57; order:1 } .mac .keys i:nth-child(2) { background:#febc2e; order:2 }
+  .windows .keys { right:0; top:0; flex-direction:row-reverse } .windows .keys i { width:46px; height:34px; display:grid; place-items:center }
+  .windows .keys i:hover { background:#8883 } .windows .keys i:first-child:hover { background:#c42b1c; color:#fff }
+  .linux .keys { right:8px; top:5px; gap:8px; flex-direction:row-reverse } .linux .keys i { width:24px; height:24px; border-radius:50%; background:#8884; display:grid; place-items:center }
+  .keys svg { width:10px; height:10px; stroke:currentColor; stroke-width:1.2; fill:none }
+
+  .face { flex:1; display:flex; flex-direction:column; align-items:center; padding:18px 17px 0 }
+  .screen { width:326px; height:262px; border:6px solid var(--bezel); border-radius:14px; overflow:hidden; background:var(--screen); color:var(--ink); flex:none }
+  .head { height:28px; display:flex; align-items:center; justify-content:center; position:relative; background:linear-gradient(var(--h1),var(--h2)); font-weight:700; font-size:16px }
+  .head svg { position:absolute; top:9px; height:10px } .head .st { left:12px } .head .bat { right:10px }
+  .np { display:grid; grid-template-columns:112px 1fr; gap:14px; padding:26px 14px 0 } .np b { display:block; font-size:17px; margin:4px 0 2px } .np span { display:block; font-size:14px; color:var(--inksoft) }
+  .cover { width:112px; height:112px; background:radial-gradient(circle at 70% 28%,#ffe3a8 0 17%,transparent 18%),linear-gradient(#f08a5d 0 52%,#7a3b69 52% 74%,#3b2147 74%) }
+  .meter { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; padding:26px 14px 0 } .meter u { flex:1; height:11px; border:1px solid #8b9199; background:linear-gradient(90deg,#4e9ae0 38%,transparent 38%) }
+  .wheel { margin-top:42px; width:300px; height:300px; border-radius:50%; position:relative; background:linear-gradient(var(--w1),var(--w2)); box-shadow:0 0 0 1px var(--we); color:var(--wl); font-weight:700; font-size:16px }
+  .wheel > * { position:absolute; transform:translate(-50%,-50%) } .wheel svg { fill:currentColor; height:15px }
+  .hub { left:50%; top:50%; width:102px; height:102px; border-radius:50%; background:linear-gradient(var(--c1),var(--c2)),var(--body); box-shadow:0 0 0 1px var(--we) }
+
+  .light { --screen:#fff; --ink:#15181c; --inksoft:#50565e; --bezel:#101214; --h1:#fff; --h2:#d4d9de; --w1:#fdfdfd; --w2:#e9ebed; --wl:#6a727a; --we:#00000014; --c1:#0000001a; --c2:#ffffff38; --sh1:#ffffff47; --sh2:#00000014; --sh3:#ffffff33 }
+  .dark { --screen:#101316; --ink:#eef0f3; --inksoft:#b4bac2; --bezel:#000; --h1:#3c4148; --h2:#24282d; --w1:#30343a; --w2:#202327; --wl:#bcc4cd; --we:#ffffff14; --c1:#ffffff0d; --c2:#ffffff29; --sh1:#ffffff21; --sh2:#0000002e; --sh3:#ffffff12 }
+
+  /* A */ .A .face { padding-top:6px }
+  /* B */ .B .bar { background:linear-gradient(#fafbfc,#b9bfc6 46%,#dfe3e7 54%,#9da4ac); color:#3d434a; text-shadow:0 1px #fffc; border-bottom:1px solid #0005; box-shadow:0 1px #fff5 }
+  .dark .B .bar { background:linear-gradient(#83898f,#4b5057 46%,#666c73 54%,#383c42); color:#f1f3f5; text-shadow:0 -1px #0009; box-shadow:0 1px #ffffff1c }
+  /* C */ .C .bar { background:var(--bezel); color:#f1f3f5 } .C .now { display:flex; align-items:center; gap:8px; max-width:190px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .C .now svg { height:10px; fill:currentColor; flex:none } .C .bar::after { content:""; position:absolute; left:0; bottom:0; height:2px; width:38%; background:#4e9ae0 }
+  .C .screen { border-width:0; border-radius:0; width:360px; height:270px } .C .face { padding:0 } .C .head { display:none } .C .np { padding:32px 20px 0 } .C .meter { padding:34px 20px 0 } .C .wheel { margin-top:58px }
+  /* D */ .D.win { height:706px; border-radius:34px; box-shadow:inset 0 1px #ffffff80,inset 0 0 0 1px #00000026,0 22px 50px #0007 } .D .face { padding-top:22px }
+  .D .screen { margin-top:12px } .D .bar { position:absolute; inset:0 0 auto; opacity:0; transition:opacity .18s; z-index:1; height:34px } .D:hover .bar,.D:focus-within .bar { opacity:1 }
+  .mac .D .keys { left:24px } .windows .D .keys { right:20px; top:3px } .windows .D .keys i { width:34px; height:28px; border-radius:6px } .linux .D .keys { right:22px }
+  .D .wheel { margin-top:36px }
+  @media (prefers-reduced-motion:reduce) { .D .bar { transition:none } }
+</style>
+</head>
+<body><main>
+  <h1>Desktop title bar options</h1>
+  <p>Each window can still be dragged by its top edge and cannot be resized. Change the color and the system to see how each option holds up.</p>
+  <div class="controls pick">
+    <fieldset id="colors"><legend>Color</legend></fieldset>
+    <fieldset id="modes"><legend>Look</legend></fieldset>
+    <fieldset id="systems"><legend>Buttons</legend></fieldset>
+  </div>
+  <div class="options" id="options"></div>
+</main>
+<script>
+const COLORS={Blue:['#4a9ccc','#1d4a66'],Green:['#8fbf4d','#3d5a22'],Pink:['#e0709c','#6d2c48'],Silver:['#c3c7cb','#3f444a'],Orange:['#ee8b3a','#7d4316'],Black:['#33363b','#17181a']};
+const OPTIONS=[
+  ['A','A. One piece of metal','The body runs to the top of the window and the buttons sit right on it. No title.'],
+  ['B','B. Steel edge','A polished strip, like the steel back of an iPod seen from above, with the name engraved.'],
+  ['C','C. Song in the bar','The bar and the display become one black glass panel. The bar names the song and shows its progress.'],
+  ['D','D. Just the iPod','No window at all, only the player with its own round corners. Point at it and the buttons appear.'],
+];
+const state={color:'Blue',mode:matchMedia('(prefers-color-scheme:dark)').matches?'Dark':'Light',system:'Mac'};
+const PLAY='<path d="M0 0 9 5 0 10Z"/>';
+const BAR={A:'',B:'Clickwheel',C:`<span class="now"><svg viewBox="0 0 9 10" aria-hidden="true">${PLAY}</svg>Harbor at Noon</span>`,D:''};
+// Close comes first; each system places it.
+const keys='<div class="keys" aria-hidden="true"><i><svg viewBox="0 0 10 10"><path d="M1 1 9 9M9 1 1 9"/></svg></i><i><svg viewBox="0 0 10 10"><path d="M1 5.5H9"/></svg></i></div>';
+const skip=d=>`<svg viewBox="0 0 20 10" style="${d<0?'transform:translate(-50%,-50%) scaleX(-1);':''}left:${d<0?14:86}%;top:50%" aria-hidden="true"><path d="M0 0 9 5 0 10ZM9 0 18 5 9 10Z"/></svg>`;
+const win=id=>`<div class="win ${id}"><div class="bar">${keys}${BAR[id]}</div><div class="face">
+  <div class="screen"><div class="head"><svg class="st" viewBox="0 0 9 10" fill="currentColor" aria-hidden="true">${PLAY}</svg>Now Playing<svg class="bat" viewBox="0 0 23 10" aria-hidden="true"><rect x=".6" y=".6" width="18.8" height="8.8" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="20" y="3" width="2" height="4" fill="currentColor"/><rect x="2" y="2" width="12" height="6" fill="#4ca64c"/></svg></div>
+    <div class="np"><div class="cover"></div><div><b>Harbor at Noon</b><span>The Paper Boats</span><span>Slow Weather</span><span>3 of 11</span></div></div>
+    <div class="meter">1:24<u></u>-2:17</div></div>
+  <div class="wheel"><span style="left:50%;top:13%">MENU</span>${skip(-1)}${skip(1)}<svg viewBox="0 0 22 10" style="left:50%;top:87%" aria-hidden="true">${PLAY}<path d="M12 0h3v10h-3zM18 0h3v10h-3z"/></svg><div class="hub"></div></div>
+</div></div>`;
+function group(id,key,names,style){
+  document.getElementById(id).append(...names.map(n=>{const b=document.createElement('button');b.type='button';
+    if(style){b.className='dot';b.title=n;b.setAttribute('aria-label',n)}else b.textContent=n;
+    b.onclick=()=>{state[key]=n;draw()};b.dataset.key=key;b.dataset.name=n;return b}));
+}
+const box=document.getElementById('options');
+box.innerHTML=OPTIONS.map(([id,name,text])=>`<article><div class="desk">${win(id)}</div><h2>${name}</h2><p>${text}</p></article>`).join('');
+function draw(){
+  const dark=state.mode==='Dark',body=COLORS[state.color][+dark];
+  box.className=`options ${state.mode.toLowerCase()} ${state.system.toLowerCase()}`;
+  box.style.setProperty('--body',body);
+  // Light text on dark metal, dark text on light metal.
+  const lum=[1,3,5].reduce((a,i,k)=>a+parseInt(body.substr(i,2),16)*[.3,.59,.11][k],0);
+  box.style.setProperty('--onbody',lum>125?'#15181c':'#f3f5f7');
+  document.querySelectorAll('.pick button').forEach(b=>{b.setAttribute('aria-pressed',state[b.dataset.key]===b.dataset.name);if(b.className==='dot')b.style.setProperty('--dot',COLORS[b.dataset.name][+dark])});
+}
+group('colors','color',Object.keys(COLORS),true);group('modes','mode',['Light','Dark']);group('systems','system',['Mac','Windows','Linux']);
+const q=new URLSearchParams(location.search);for(const k in state)if(q.get(k))state[k]=q.get(k);
+draw();
+</script>
+</body></html>

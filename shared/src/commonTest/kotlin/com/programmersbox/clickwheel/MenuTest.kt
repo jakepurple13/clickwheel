@@ -52,4 +52,10 @@ class MenuTest {
     assertEquals(3, scrollOffset(5, 3, 8, 20))
     assertEquals(0, scrollOffset(5, 2, 8, 4))
   }
+
+  @Test fun keepOnTopOnlyAppearsWhereThereAreWindows() {
+    fun labels(features: Features) = buildRows(Route.Settings, Library(emptyList()), Settings(), features).map { it.label }
+    assertEquals(false, "Keep on Top" in labels(Features()))
+    assertEquals(true, "Keep on Top" in labels(Features(keepOnTop = true)))
+  }
 }

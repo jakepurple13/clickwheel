@@ -16,7 +16,7 @@ class Device(
 )
 
 /** Settings that only make sense on some devices. */
-data class Features(val fullScreen: Boolean = true, val haptics: Boolean = true)
+data class Features(val fullScreen: Boolean = true, val haptics: Boolean = true, val keepOnTop: Boolean = false)
 
 interface MusicSource {
   /** False until the user lets the app read music. */

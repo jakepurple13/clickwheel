@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import com.programmersbox.clickwheel.MusicSource
 import com.programmersbox.clickwheel.model.Song
-import java.awt.EventQueue
+import dev.nucleusframework.core.runtime.NucleusUiThread
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.File
@@ -96,7 +96,7 @@ class ComputerMusic(private val roots: List<File>, private val musicFolder: File
     background.launch {
       val before = found
       search()
-      if (found != before) EventQueue.invokeLater { onChange() }
+      if (found != before) NucleusUiThread.post { onChange() }
     }
   }
 
@@ -117,11 +117,14 @@ class ComputerMusic(private val roots: List<File>, private val musicFolder: File
     )
   }
 
-  override suspend fun cover(albumId: Long): ImageBitmap? = withContext(Dispatchers.IO) {
+  override suspend fun cover(albumId: Long): ImageBitmap? = coverImage(albumId)?.toComposeImageBitmap()
+
+  /** The cover at the size the screens need. */
+  suspend fun coverImage(albumId: Long): BufferedImage? = withContext(Dispatchers.IO) {
     val files = albumFiles[albumId].orEmpty()
     val image = files.firstNotNullOfOrNull(::embeddedCover)
       ?: files.map { it.parentFile }.distinct().firstNotNullOfOrNull(::folderCover)
-    image?.fitted()?.toComposeImageBitmap()
+    image?.fitted()
   }
 
   private fun embeddedCover(file: File): BufferedImage? = open(file) { source ->

@@ -72,12 +72,14 @@ The app is now one Compose Multiplatform code base. `shared` holds the player, s
 | | Android | iOS | Desktop |
 |---|---|---|---|
 | Songs | MediaStore | The app's folder in the Files app, plus the Music library if allowed | Every playable audio file on the computer |
-| Playback | Media3 | AVPlayer, with lock screen controls | FFmpeg |
+| Playback | Media3 | AVPlayer, with lock screen controls | FFmpeg, with system media controls through Nucleus `media-control` |
 | Volume | The phone's media volume | The app's own, because iOS does not let apps set the phone's | The app's own |
 | Full Screen, Haptics | Yes | Yes | Hidden from Settings |
 
 - The Music library only offers songs that are on the phone and not protected.
 - Desktop searches every user's folders and attached drives. It skips hidden, system, program and network folders, files that exist only in iCloud, and files under 30 seconds outside the Music folder. Results are remembered, and a new search runs in the background.
+- The desktop window is only the player: see-through, with no frame, using the Nucleus Tao window (option D in `mockups/titlebar.html`). Dragging the metal moves it, and close and minimize appear when the pointer is over it. Keep on Top is a setting. On Linux it asks for an X11 window, because Wayland does not let a window stay on top.
+- Nucleus' media player was not used: it does not list Ogg or Opus, needs GStreamer on Linux, and FFmpeg would still be needed for tags and covers.
 - The desktop window has a fixed size. Arrow keys or the mouse wheel turn the wheel, Enter selects, Esc goes back, Space plays or pauses.
 - The iOS back swipe is off, because it would interrupt the wheel.
 - Each desktop installer must be built on its own system: `./gradlew :desktopApp:packageDmg`, `packageMsi` or `packageDeb`.

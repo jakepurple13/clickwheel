@@ -16,7 +16,7 @@ A music player for the songs you already have, with a click wheel you turn with 
 - **On-The-Go playlist**: hold the middle button on a song to add it.
 - **Six colors**, each with a light and a dark body.
 - **Two styles**: Simple, or Classic with covers beside the menus and Cover Flow.
-- **Plays in the background**, with lock screen controls on Android and iPhone.
+- **Plays in the background**, with lock screen controls on Android and iPhone, and media keys and Now Playing on a computer.
 - **Private**: no account, no ads, no streaming.
 
 <p>
@@ -46,7 +46,9 @@ On a computer, set `CLICKWHEEL_MUSIC` to a folder to search only there.
 | Space | Play or pause |
 | Left, Right | Previous, next |
 
-You can also use the wheel on screen with the mouse.
+You can also use the wheel on screen with the mouse, and scroll with a trackpad.
+
+The player has no window frame. Drag it by its metal body, and point at it to see the close and minimize buttons. Settings has **Keep on Top** to hold it above other windows.
 
 ## Build and run
 

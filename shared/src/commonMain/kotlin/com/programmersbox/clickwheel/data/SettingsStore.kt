@@ -17,6 +17,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
   private val appearance = stringPreferencesKey("appearance")
   private val style = stringPreferencesKey("style")
   private val fullScreen = booleanPreferencesKey("full_screen")
+  private val keepOnTop = booleanPreferencesKey("keep_on_top")
   private val shuffle = booleanPreferencesKey("shuffle")
   private val repeat = stringPreferencesKey("repeat")
   private val clicker = booleanPreferencesKey("clicker")
@@ -31,6 +32,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
       appearance = Appearance.entries.firstOrNull { it.name == saved[appearance] } ?: default.appearance,
       style = Style.entries.firstOrNull { it.name == saved[style] } ?: default.style,
       fullScreen = saved[fullScreen] ?: default.fullScreen,
+      keepOnTop = saved[keepOnTop] ?: default.keepOnTop,
       shuffle = saved[shuffle] ?: default.shuffle,
       repeat = Repeat.entries.firstOrNull { it.name == saved[repeat] } ?: default.repeat,
       clicker = saved[clicker] ?: default.clicker,
@@ -45,6 +47,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
       it[appearance] = settings.appearance.name
       it[style] = settings.style.name
       it[fullScreen] = settings.fullScreen
+      it[keepOnTop] = settings.keepOnTop
       it[shuffle] = settings.shuffle
       it[repeat] = settings.repeat.name
       it[clicker] = settings.clicker

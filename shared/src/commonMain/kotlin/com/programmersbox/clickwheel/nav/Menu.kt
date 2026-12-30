@@ -17,6 +17,7 @@ sealed interface Action {
   data object CycleAppearance : Action
   data object CycleStyle : Action
   data object ToggleFullScreen : Action
+  data object ToggleKeepOnTop : Action
   data object ToggleShuffle : Action
   data object CycleRepeat : Action
   data object ToggleClicker : Action
@@ -90,6 +91,7 @@ fun buildRows(
     Row("Appearance", Action.CycleAppearance, value = settings.appearance.label),
     Row("Style", Action.CycleStyle, value = settings.style.label),
     Row("Full Screen", Action.ToggleFullScreen, value = onOff(settings.fullScreen)).takeIf { features.fullScreen },
+    Row("Keep on Top", Action.ToggleKeepOnTop, value = onOff(settings.keepOnTop)).takeIf { features.keepOnTop },
     Row("Shuffle", Action.ToggleShuffle, value = onOff(settings.shuffle)),
     Row("Repeat", Action.CycleRepeat, value = settings.repeat.label),
     Row("Clicker", Action.ToggleClicker, value = onOff(settings.clicker)),

@@ -95,6 +95,7 @@ class IpodState(
       Action.CycleAppearance -> vm.update { it.copy(appearance = it.appearance.next()) }
       Action.CycleStyle -> vm.update { it.copy(style = it.style.next()) }
       Action.ToggleFullScreen -> vm.update { it.copy(fullScreen = !it.fullScreen) }
+      Action.ToggleKeepOnTop -> vm.update { it.copy(keepOnTop = !it.keepOnTop) }
       Action.ToggleShuffle -> vm.update { it.copy(shuffle = !it.shuffle) }
       Action.CycleRepeat -> vm.update { it.copy(repeat = it.repeat.next()) }
       Action.ToggleClicker -> vm.update { it.copy(clicker = !it.clicker) }

@@ -5,8 +5,10 @@ import com.programmersbox.clickwheel.data.ComputerMusic
 import com.programmersbox.clickwheel.data.wholeComputer
 import com.programmersbox.clickwheel.playback.FfmpegEngine
 import com.programmersbox.clickwheel.playback.QueuePlayer
-import java.awt.EventQueue
+import com.programmersbox.clickwheel.playback.SystemControls
+import dev.nucleusframework.core.runtime.NucleusUiThread
 import java.io.File
+import kotlinx.coroutines.MainScope
 
 internal val os = System.getProperty("os.name").lowercase()
 internal val isMac = os.startsWith("mac")
@@ -20,18 +22,33 @@ class DesktopDevice {
     musicFolder = only ?: System.getenv("XDG_MUSIC_DIR")?.let(::File) ?: home("Music"),
     indexFile = File(dataFolder(), "songs.json"),
   )
-  private val engine = FfmpegEngine { EventQueue.invokeLater(it) }
+  private val engine = FfmpegEngine { NucleusUiThread.post(it) }
+  private val controls = SystemControls(MainScope(), File(dataFolder(), "now-playing"), music::coverImage)
+  private val player = QueuePlayer(engine) { now, song -> controls.show(now, song, engine.positionMs) }
 
   val device = Device(
     music = music,
-    player = QueuePlayer(engine),
+    player = player,
     volume = AppVolume(engine),
     settings = PreferenceDataStoreFactory.create { File(dataFolder(), "settings.preferences_pb") },
-    features = Features(fullScreen = false, haptics = false),
+    features = Features(fullScreen = false, haptics = false, keepOnTop = true),
   )
+
+  init {
+    controls.connect(player)
+  }
 
   /** Looks for added or removed files. */
   fun checkForMusic() = music.check()
+
+  /** Called when the system's media controls ask for the window, or to quit. Only Linux does. */
+  fun onWindowRequest(show: () -> Unit, quit: () -> Unit) {
+    controls.onRaise = show
+    controls.onQuit = quit
+  }
+
+  /** Takes the song off the system's media controls. */
+  fun close() = controls.close()
 }
 
 /** The app's own loudness, below whatever the computer is set to. */

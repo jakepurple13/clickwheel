@@ -40,6 +40,8 @@ data class Settings(
   val style: Style = Style.Simple,
   /** Hides the status and navigation bars. */
   val fullScreen: Boolean = true,
+  /** Keeps the desktop window above all others. */
+  val keepOnTop: Boolean = false,
   val shuffle: Boolean = false,
   val repeat: Repeat = Repeat.Off,
   val clicker: Boolean = true,

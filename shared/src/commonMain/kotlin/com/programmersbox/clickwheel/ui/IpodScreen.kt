@@ -44,8 +44,17 @@ import kotlin.math.hypot
 private const val DesignWidth = 330f
 private const val DesignHeight = 640f
 
+/** How far two fingers move on a trackpad for one step of the wheel. */
+private val TrackpadStep = 10.dp
+
+/**
+ * The whole player.
+ *
+ * @param topRoom kept free above the display, for a window's buttons.
+ * @param metal applied to the body behind the display and wheel, so a window can be dragged by it.
+ */
 @Composable
-fun IpodScreen(state: IpodState) {
+fun IpodScreen(state: IpodState, topRoom: Dp = 0.dp, metal: Modifier = Modifier) {
   val settings = state.vm.settings ?: return
   val feedback = rememberFeedback { state.vm.settings }
   val dark = when (settings.appearance) {
@@ -65,8 +74,13 @@ fun IpodScreen(state: IpodState) {
       awaitPointerEventScope {
         while (true) {
           val event = awaitPointerEvent()
-          if (event.type != PointerEventType.Scroll) continue
-          pending += event.changes.first().scrollDelta.y
+          val change = event.changes.first()
+          // A mouse wheel counts in notches, a trackpad in pixels.
+          pending += when (event.type) {
+            PointerEventType.Scroll -> change.scrollDelta.y
+            PointerEventType.PanMove -> change.panOffset.y / TrackpadStep.toPx()
+            else -> continue
+          }
           val steps = pending.toInt()
           pending -= steps
           if (steps != 0 && state.scroll(steps, 0f)) feedback.tick()
@@ -78,7 +92,7 @@ fun IpodScreen(state: IpodState) {
     val real = LocalDensity.current
     val height = maxHeight / scale
     val insets = WindowInsets.safeDrawing.asPaddingValues()
-    val top = insets.calculateTopPadding() / scale
+    val top = (insets.calculateTopPadding() + topRoom) / scale
     val bottom = insets.calculateBottomPadding() / scale
     // Share the spare height: a little above the display, the rest around the wheel.
     val spare = (height - top - bottom - DisplayHeight - 10.dp - WheelSize).coerceAtLeast(0.dp)
@@ -91,6 +105,7 @@ fun IpodScreen(state: IpodState) {
       LocalDark provides dark,
     ) {
       Body(color, wheelY + WheelSize / 2) {
+        Box(Modifier.fillMaxSize().then(metal))
         Display(state, Modifier.align(Alignment.TopCenter).offset(y = displayY))
         val button by animateColorAsState(color, tween(350), label = "button")
         val route = state.top
