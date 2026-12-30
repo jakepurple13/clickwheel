@@ -39,8 +39,8 @@ fun MacMenuBar(shell: Shell) = NativeMenuBar {
     item("Next Song", NativeKey.RIGHT, enabled = hasSong) { ipod?.press(WheelButton.Next) }
     item("Previous Song", NativeKey.LEFT, enabled = hasSong) { ipod?.press(WheelButton.Previous) }
     Separator()
-    item("Volume Up", NativeKey.UP) { ipod?.vm?.changeVolume(1) }
-    item("Volume Down", NativeKey.DOWN) { ipod?.vm?.changeVolume(-1) }
+    item("Volume Up", NativeKey.UP) { ipod?.changeVolume(1) }
+    item("Volume Down", NativeKey.DOWN) { ipod?.changeVolume(-1) }
     Separator()
     check("Shuffle", "s", settings?.shuffle) { shell.toggleShuffle() }
     item("Repeat: ${settings?.repeat?.label ?: "Off"}", "r") { ipod?.vm?.update { it.copy(repeat = it.repeat.next()) } }
@@ -48,7 +48,7 @@ fun MacMenuBar(shell: Shell) = NativeMenuBar {
     item("Shuffle All Songs", "s", shift = true) { ipod?.shuffleAll() }
   }
   Menu("Go") {
-    listOf(Route.NowPlaying, Route.Artists, Route.Albums, Route.Songs, Route.Playlists).forEachIndexed { i, route ->
+    listOf(Route.NowPlaying, Route.Artists, Route.Albums, Route.Songs, Route.Playlists, Route.Other).forEachIndexed { i, route ->
       item(route.title, "${i + 1}") { shell.open(route) }
     }
     Separator()

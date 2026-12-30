@@ -58,13 +58,13 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.programmersbox.clickwheel.IpodState
 import com.programmersbox.clickwheel.model.Song
 import com.programmersbox.clickwheel.model.Style
+import com.programmersbox.clickwheel.nav.Route
 import kotlinx.coroutines.delay
 
 @Composable
-fun NowPlayingScreen(state: IpodState) {
-  val now = state.vm.player.now
-  val song = state.vm.library?.song(now.songId)
-  if (song == null) return Message("Nothing is playing", "Choose a song from Music.")
+fun NowPlayingScreen(state: IpodState, route: Route) {
+  val now = state.playing(route)
+  val song = now.song ?: return NothingPlaying(route)
   val direction = state.skipDirection
 
   val classic = state.vm.settings?.style == Style.Classic
@@ -90,7 +90,7 @@ fun NowPlayingScreen(state: IpodState) {
         Label(shown.title, 16.sp, modifier = Modifier.sharedTitle(shown.id).basicMarquee())
         Label(shown.artist, 13.sp, weight = FontWeight.Normal)
         Label(shown.album, 13.sp, weight = FontWeight.Normal)
-        if (now.count > 0) Label("${now.index + 1} of ${now.count}", 13.sp, InkSoft, weight = FontWeight.Normal)
+        now.note?.let { Label(it, 13.sp, InkSoft, weight = FontWeight.Normal) }
       }
     }
 
@@ -101,7 +101,7 @@ fun NowPlayingScreen(state: IpodState) {
         (slideInVertically(spring(0.6f, 500f)) { it * up } + fadeIn()) togetherWith (slideOutVertically { -it * up } + fadeOut())
       },
       label = "meter",
-    ) { volume -> if (volume) VolumeMeter(state) else ProgressMeter(state, song) }
+    ) { volume -> if (volume) VolumeMeter(state) else ProgressMeter(state, route, song) }
   }
 }
 
@@ -121,13 +121,13 @@ private fun VolumeMeter(state: IpodState) {
 }
 
 @Composable
-internal fun rememberPosition(state: IpodState): LongState {
-  val position = remember { mutableLongStateOf(state.vm.player.positionMs) }
+internal fun rememberPosition(state: IpodState, route: Route): LongState {
+  val position = remember { mutableLongStateOf(state.positionMs(route)) }
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   LaunchedEffect(lifecycle) {
     lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
       while (true) {
-        position.longValue = state.vm.player.positionMs
+        position.longValue = state.positionMs(route)
         delay(200)
       }
     }
@@ -136,8 +136,8 @@ internal fun rememberPosition(state: IpodState): LongState {
 }
 
 @Composable
-private fun ProgressMeter(state: IpodState, song: Song) {
-  val position by rememberPosition(state)
+private fun ProgressMeter(state: IpodState, route: Route, song: Song) {
+  val position by rememberPosition(state, route)
   val shown = position.coerceIn(0, song.durationMs)
   Row(Modifier.fillMaxSize(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
     Label(time(shown), 11.sp, modifier = Modifier.width(36.dp))
@@ -174,6 +174,10 @@ fun time(ms: Long): String {
   return if (hours > 0) "$hours:${two(seconds / 60 % 60)}:${two(seconds % 60)}"
   else "${seconds / 60}:${two(seconds % 60)}"
 }
+
+@Composable
+internal fun NothingPlaying(route: Route) =
+  Message("Nothing is playing", if (route == Route.Other) "Start something in any app and it shows up here." else "Choose a song from Music.")
 
 @Composable
 fun Message(title: String, detail: String) {

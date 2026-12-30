@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 
 class IpodViewModel(val device: Device) : ViewModel() {
   private val store = SettingsStore(device.settings)
-  val art = ArtCache(device.music::cover)
+  val art = ArtCache { id -> if (id == device.other?.now?.song?.albumId) device.other.cover(id) else device.music.cover(id) }
   val player = device.player
 
   /** Null until the first scan finishes. */
@@ -47,7 +47,8 @@ class IpodViewModel(val device: Device) : ViewModel() {
 
   var volume by mutableIntStateOf(0)
     private set
-  val maxVolume = device.volume.max
+  var maxVolume by mutableIntStateOf(device.volume.max)
+    private set
   var volumeVisible by mutableStateOf(false)
     private set
   private var hideVolume: Job? = null
@@ -95,10 +96,11 @@ class IpodViewModel(val device: Device) : ViewModel() {
   }
 
   /** Returns false when the volume was already at its limit. */
-  fun changeVolume(steps: Int): Boolean {
-    val before = device.volume.level
-    device.volume.level = (before + steps).coerceIn(0, maxVolume)
-    volume = device.volume.level
+  fun changeVolume(steps: Int, of: VolumeControl = device.volume): Boolean {
+    val before = of.level
+    of.level = (before + steps).coerceIn(0, of.max)
+    maxVolume = of.max
+    volume = of.level
     volumeVisible = true
     hideVolume?.cancel()
     hideVolume = viewModelScope.launch {

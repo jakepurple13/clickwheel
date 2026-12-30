@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.programmersbox.clickwheel.data.ComputerMusic
 import com.programmersbox.clickwheel.data.wholeComputer
 import com.programmersbox.clickwheel.playback.FfmpegEngine
+import com.programmersbox.clickwheel.playback.MacOtherPlayer
 import com.programmersbox.clickwheel.playback.QueuePlayer
 import com.programmersbox.clickwheel.playback.SystemControls
 import dev.nucleusframework.core.runtime.NucleusUiThread
@@ -26,16 +27,20 @@ class DesktopDevice {
   private val controls = SystemControls(MainScope(), File(dataFolder(), "now-playing"), music::coverImage)
   private val player = QueuePlayer(engine) { now, song -> controls.show(now, song, engine.positionMs) }
 
+  private val otherApps = if (isMac) MacOtherPlayer { NucleusUiThread.post(it) } else null
+
   val device = Device(
     music = music,
     player = player,
     volume = AppVolume(engine),
     settings = PreferenceDataStoreFactory.create { File(dataFolder(), "settings.preferences_pb") },
     features = Features(fullScreen = false, haptics = false),
+    other = otherApps,
   )
 
   init {
     controls.connect(player)
+    otherApps?.start()
   }
 
   /** Looks for added or removed files. */
@@ -47,8 +52,11 @@ class DesktopDevice {
     controls.onQuit = quit
   }
 
-  /** Takes the song off the system's media controls. */
-  fun close() = controls.close()
+  /** Takes the song off the system's media controls, and stops watching other apps. */
+  fun close() {
+    controls.close()
+    otherApps?.close()
+  }
 }
 
 /** The app's own loudness, below whatever the computer is set to. */

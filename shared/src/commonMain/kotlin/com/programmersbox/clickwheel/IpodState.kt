@@ -14,6 +14,7 @@ import com.programmersbox.clickwheel.nav.Action
 import com.programmersbox.clickwheel.nav.Route
 import com.programmersbox.clickwheel.nav.Row
 import com.programmersbox.clickwheel.nav.buildRows
+import com.programmersbox.clickwheel.playback.Playing
 import com.programmersbox.clickwheel.wheel.WheelButton
 import com.programmersbox.clickwheel.wheel.WheelTracker
 
@@ -41,13 +42,41 @@ class IpodState(
   var pointing by mutableStateOf(false)
     private set
 
-  private data class RowsKey(val route: Route, val library: Library?, val settings: Settings?)
+  private data class RowsKey(val route: Route, val library: Library?, val settings: Settings?, val otherApp: String?)
   private var cached: Pair<RowsKey, List<Row>>? = null
 
+  /** The app in the main menu's last row, "" when no other app plays, or null where that is unknown. */
+  val otherApp: String? get() = vm.device.other?.let { it.now?.app.orEmpty() }
+
+  /** True while the controls work on another app instead of the own queue. */
+  private val controlsOther get() = top == Route.Other
+
+  /** What the screen, the small player and the menus show. */
+  val playing: Playing get() = playing(top)
+
+  fun playing(route: Route): Playing {
+    if (route == Route.Other) return vm.device.other?.now.let { Playing(it?.song, it?.isPlaying == true, it?.let { "From ${it.app}" }) }
+    val now = vm.player.now
+    return Playing(vm.library?.song(now.songId), now.isPlaying, if (now.count > 0) "${now.index + 1} of ${now.count}" else null)
+  }
+
+  fun positionMs(route: Route = top) = if (route == Route.Other) vm.device.other?.positionMs ?: 0 else vm.player.positionMs
+
+  fun seekTo(ms: Long) {
+    if (controlsOther) vm.device.other?.seekTo(ms) else vm.player.seekTo(ms)
+  }
+
+  fun togglePlaying() {
+    if (controlsOther) vm.device.other?.run { if (now != null) togglePlaying() } else vm.player.togglePlaying()
+  }
+
+  fun changeVolume(steps: Int): Boolean =
+    vm.changeVolume(steps, vm.device.other?.volume?.takeIf { controlsOther } ?: vm.device.volume)
+
   fun rows(route: Route): List<Row> {
-    val key = RowsKey(route, vm.library, vm.settings)
+    val key = RowsKey(route, vm.library, vm.settings, otherApp)
     cached?.let { if (it.first == key) return it.second }
-    return buildRows(route, key.library ?: Library(emptyList()), key.settings ?: Settings(), vm.device.features)
+    return buildRows(route, key.library ?: Library(emptyList()), key.settings ?: Settings(), vm.device.features, key.otherApp)
       .also { if (route == top) cached = key to it }
   }
 
@@ -58,7 +87,7 @@ class IpodState(
     if (!vm.hasPermission) return false
     val route = top
     if (route is Route.Deal) return false
-    if (route == Route.NowPlaying) return if (seeking) seek(steps) else vm.changeVolume(steps)
+    if (route == Route.NowPlaying || route == Route.Other) return if (seeking) seek(steps) else changeVolume(steps)
     pointing = true
     val count = rows(route).size
     if (count == 0) return false
@@ -71,18 +100,20 @@ class IpodState(
   }
 
   private fun seek(steps: Int): Boolean {
-    val song = vm.library?.song(vm.player.now.songId) ?: return false
-    val before = vm.player.positionMs
+    val song = playing.song ?: return false
+    val before = positionMs()
     val after = (before + steps * 5000L).coerceIn(0, (song.durationMs - 1000).coerceAtLeast(0))
-    vm.player.seekTo(after)
+    seekTo(after)
     return after != before
   }
 
   fun select() {
     if (!vm.hasPermission) return requestPermission()
     val route = top
-    if (route == Route.NowPlaying) {
-      if (vm.player.now.songId != null) seeking = !seeking
+    if (route == Route.NowPlaying || route == Route.Other) {
+      // A live stream has no length, so there is nowhere to go in it.
+      val length = playing.song?.durationMs ?: 0
+      seeking = !seeking && length > 0
       return
     }
     val rows = rows(route)
@@ -139,10 +170,16 @@ class IpodState(
   fun press(button: WheelButton) {
     when (button) {
       WheelButton.Menu -> back()
-      WheelButton.PlayPause -> vm.player.togglePlaying()
-      WheelButton.Next -> { skipDirection = 1; vm.player.next() }
-      WheelButton.Previous -> { skipDirection = -1; vm.player.previous() }
+      WheelButton.PlayPause -> togglePlaying()
+      WheelButton.Next -> skip(1)
+      WheelButton.Previous -> skip(-1)
     }
+  }
+
+  private fun skip(direction: Int) {
+    skipDirection = direction
+    if (controlsOther) vm.device.other?.run { if (now != null) if (direction > 0) next() else previous() }
+    else if (direction > 0) vm.player.next() else vm.player.previous()
   }
 
   fun back() {
@@ -185,7 +222,7 @@ class IpodState(
   }
 
   /** Play or pause. With nothing chosen yet, plays everything shuffled. */
-  fun playOrShuffle() = if (vm.player.now.songId == null) shuffleAll() else vm.player.togglePlaying()
+  fun playOrShuffle() = if (!controlsOther && vm.player.now.songId == null) shuffleAll() else togglePlaying()
 
   /** Starts the shuffled queue and swaps the dealt cards for Now Playing. */
   fun finishDeal(songId: Long) {

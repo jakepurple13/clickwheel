@@ -6,6 +6,21 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
 }
 
+/** What lets the Mac app see and control the songs of other apps. Only a Mac can build it, and only a Mac needs it. */
+val macHelper = tasks.register<Exec>("macHelper") {
+  val source = layout.projectDirectory.file("src/macHelper/now-playing.m")
+  val library = layout.buildDirectory.file("macHelper/now-playing.dylib")
+  inputs.file(source)
+  outputs.dir(layout.buildDirectory.dir("macHelper"))
+  commandLine(
+    "xcrun", "clang", "-dynamiclib", "-fobjc-arc", "-O2", "-Wall", "-mmacosx-version-min=11.0",
+    // Perl itself runs as arm64e on Apple silicon.
+    "-arch", "arm64e", "-arch", "arm64", "-arch", "x86_64",
+    "-framework", "Foundation", "-framework", "CoreServices", "-framework", "CoreAudio", "-framework", "AudioToolbox",
+    source.asFile.path, "-o", library.get().asFile.path,
+  )
+}
+
 kotlin {
   jvmToolchain(17)
 
@@ -48,6 +63,7 @@ kotlin {
       implementation(libs.media3.exoplayer)
       implementation(libs.media3.session)
     }
+    if (System.getProperty("os.name").startsWith("Mac")) jvmMain { resources.srcDir(macHelper) }
     jvmMain.dependencies {
       implementation(libs.javacpp)
       implementation(libs.ffmpeg)

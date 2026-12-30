@@ -55,13 +55,12 @@ internal val PlayKeyHeight = 32.dp
 
 /** The cover fills the display. Tapping it hides or shows everything else. */
 @Composable
-internal fun SquarePlaying(state: IpodState, feedback: Feedback, insets: PaddingValues) {
-  val now = state.vm.player.now
-  val song = state.vm.library?.song(now.songId)
+internal fun SquarePlaying(state: IpodState, route: Route, feedback: Feedback, insets: PaddingValues) {
+  val song = state.playing(route).song
   var controls by rememberSaveable { mutableStateOf(true) }
   Box(Modifier.fillMaxSize().background(LocalPalette.current.screen)) {
     if (song == null) {
-      Message("Nothing is playing", "Choose a song from Music.")
+      NothingPlaying(route)
     } else {
       AnimatedContent(song.albumId, transitionSpec = { skip(state.skipDirection) }, label = "cover") {
         Cover(it, Modifier.sharedCover(it).fillMaxSize())
@@ -75,15 +74,21 @@ internal fun SquarePlaying(state: IpodState, feedback: Feedback, insets: Padding
         TouchKey("Home", state::home, Modifier.padding(insets).padding(8.dp).size(44.dp).background(Color(0x80000000), CircleShape)) {
           Glyph(Glyphs.grid, Color.White, Modifier.size(22.dp))
         }
-        if (song != null) Controls(state, song, feedback, insets, Modifier.align(Alignment.BottomCenter))
+        state.otherApp?.takeIf { route == Route.Other && song != null }?.let {
+          Label(
+            it, 12.sp, Color.White,
+            Modifier.align(Alignment.TopEnd).padding(insets).padding(14.dp).background(Color(0xA6000000), CircleShape).padding(10.dp, 4.dp),
+          )
+        }
+        if (song != null) Controls(state, route, song, feedback, insets, Modifier.align(Alignment.BottomCenter))
       }
     }
   }
 }
 
 @Composable
-private fun Controls(state: IpodState, song: Song, feedback: Feedback, insets: PaddingValues, modifier: Modifier) {
-  val position by rememberPosition(state)
+private fun Controls(state: IpodState, route: Route, song: Song, feedback: Feedback, insets: PaddingValues, modifier: Modifier) {
+  val position by rememberPosition(state, route)
   // Where the finger holds the progress bar, until it lets go.
   var held by remember(song.id) { mutableStateOf<Float?>(null) }
   val played = if (song.durationMs > 0) position / song.durationMs.toFloat() else 0f
@@ -102,8 +107,8 @@ private fun Controls(state: IpodState, song: Song, feedback: Feedback, insets: P
         Glyph(Glyphs.loud, Color.White, Modifier.size(16.dp))
       }
     } else {
-      SeekBar({ held ?: played }, { held = it }) {
-        state.vm.player.seekTo((it * song.durationMs).toLong().coerceAtMost(song.durationMs - 1000).coerceAtLeast(0))
+      SeekBar({ held ?: played }, { if (song.durationMs > 0) held = it }) {
+        if (song.durationMs > 0) state.seekTo((it * song.durationMs).toLong().coerceAtMost(song.durationMs - 1000).coerceAtLeast(0))
         held = null
       }
     }
@@ -111,7 +116,7 @@ private fun Controls(state: IpodState, song: Song, feedback: Feedback, insets: P
       @Composable fun key(label: String, glyph: String, button: WheelButton) =
         TouchKey(label, { feedback.press(); state.press(button) }, Modifier.size(72.dp, 48.dp)) { Glyph(glyph, Color.White, Modifier.size(36.dp)) }
       key("Previous song", Glyphs.previous, WheelButton.Previous)
-      val playing = state.vm.player.now.isPlaying
+      val playing = state.playing(route).isPlaying
       key(if (playing) "Pause" else "Play", if (playing) Glyphs.pause else Glyphs.play, WheelButton.PlayPause)
       key("Next song", Glyphs.next, WheelButton.Next)
     }

@@ -103,10 +103,10 @@ private fun leavesDeal(scene: Scene<NavKey>) =
 private fun Screen(route: Route, state: IpodState) {
   val vm = state.vm
   when (route) {
-    Route.NowPlaying -> NowPlayingScreen(state)
+    Route.NowPlaying, Route.Other -> NowPlayingScreen(state, route)
     is Route.Deal -> DealScreen(route.songId, vm.library) { state.finishDeal(route.songId) }
     else -> {
-      val rows = remember(route, vm.library, vm.settings) { state.rows(route) }
+      val rows = remember(route, vm.library, vm.settings, state.otherApp) { state.rows(route) }
       Column(Modifier.fillMaxSize()) {
         if (route is Route.AlbumSongs) AlbumHeader(route, state)
         when {
@@ -118,7 +118,7 @@ private fun Screen(route: Route, state: IpodState) {
               vm.settings?.theme, state.flash, state::tap, Modifier.weight(1f),
             )
             if (vm.settings?.style == Style.Classic && route.isSplitMenu()) {
-              val album = vm.library?.let { previewAlbum(route, selected, rows.getOrNull(selected), it, vm.player.now.songId) }
+              val album = vm.library?.let { previewAlbum(route, selected, rows.getOrNull(selected), it, vm.player.now.songId, vm.device.other?.now?.song) }
               MenuPreview(album, Modifier.weight(1f))
             }
           }
@@ -167,8 +167,8 @@ private fun Header(state: IpodState) {
       },
       label = "title",
     ) { Label(it.title, 14.sp, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center) }
-    val now = state.vm.player.now
-    if (now.songId != null) {
+    val now = state.playing
+    if (now.song != null) {
       Glyph(if (now.isPlaying) Glyphs.play else Glyphs.pause, Ink, Modifier.align(Alignment.CenterStart).padding(start = 8.dp).size(13.dp))
     }
     rememberBattery()?.let { BatteryIcon(it, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) }

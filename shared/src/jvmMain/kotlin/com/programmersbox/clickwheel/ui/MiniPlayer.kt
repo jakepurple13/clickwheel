@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.programmersbox.clickwheel.IpodState
+import com.programmersbox.clickwheel.nav.Route
 import com.programmersbox.clickwheel.wheel.WheelButton
 import kotlinx.coroutines.delay
 
@@ -48,16 +49,17 @@ val MiniPlayerSize = DpSize(362.dp, 162.dp)
  */
 @Composable
 fun MiniPlayer(state: IpodState, shown: Boolean, onOpen: () -> Unit) {
-  val player = state.vm.player
-  val song = state.vm.library?.song(player.now.songId)
+  val now = state.playing
+  val song = now.song
+  val other = state.top == Route.Other
   val dark = isSystemInDarkTheme()
   val ink = if (dark) Color(0xFFF1F2F4) else Color(0xFF16181B)
   val shape = RoundedCornerShape(14.dp)
 
   var position by remember { mutableLongStateOf(0L) }
-  LaunchedEffect(shown, player) {
+  LaunchedEffect(shown, state) {
     while (shown) {
-      position = player.positionMs
+      position = state.positionMs()
       delay(200)
     }
   }
@@ -82,12 +84,12 @@ fun MiniPlayer(state: IpodState, shown: Boolean, onOpen: () -> Unit) {
         }
         Column {
           Label(song?.title ?: "Nothing is playing", 15.sp, ink)
-          Label(song?.artist ?: "Press play to shuffle all songs", 13.sp, ink.copy(alpha = 0.75f), weight = FontWeight.Normal)
+          Label(if (other) listOfNotNull(song?.artist, now.note?.replaceFirst("From", "from")).joinToString(" ") else song?.artist ?: "Press play to shuffle all songs", 13.sp, ink.copy(alpha = 0.75f), weight = FontWeight.Normal)
           Row(Modifier.offset(x = (-11).dp).padding(top = 4.dp)) {
             @Composable fun key(label: String, glyph: String, onTap: () -> Unit) =
               TouchKey(label, onTap, Modifier.size(48.dp, 36.dp)) { Glyph(glyph, ink, Modifier.size(26.dp)) }
             key("Previous song", Glyphs.previous) { state.press(WheelButton.Previous) }
-            key(if (player.now.isPlaying) "Pause" else "Play", if (player.now.isPlaying) Glyphs.pause else Glyphs.play) {
+            key(if (now.isPlaying) "Pause" else "Play", if (now.isPlaying) Glyphs.pause else Glyphs.play) {
               state.playOrShuffle()
             }
             key("Next song", Glyphs.next) { state.press(WheelButton.Next) }
@@ -99,7 +101,7 @@ fun MiniPlayer(state: IpodState, shown: Boolean, onOpen: () -> Unit) {
         { held ?: if (length > 0) position / length.toFloat() else 0f }, { if (length > 0) held = it },
         if (dark) Color(0xFF5AA0F2) else Color(0xFF2F7DE1),
       ) {
-        if (length > 0) player.seekTo((it * length).toLong().coerceIn(0, (length - 1000).coerceAtLeast(0)))
+        if (length > 0) state.seekTo((it * length).toLong().coerceIn(0, (length - 1000).coerceAtLeast(0)))
         held = null
       }
     }

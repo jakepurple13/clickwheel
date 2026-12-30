@@ -41,8 +41,9 @@ fun Route.usesTallRows() = this is Route.Albums || this is Route.ArtistAlbums
 fun Route.isSplitMenu() = this is Route.Main || this is Route.Music || this is Route.Playlists || this is Route.Folders
 
 /** The album whose cover stands beside [selected] in a split menu, or null when there is no music. */
-fun previewAlbum(route: Route, selected: Int, row: Row?, library: Library, playing: Long?): Long? {
+fun previewAlbum(route: Route, selected: Int, row: Row?, library: Library, playing: Long?, other: Song? = null): Long? {
   val target = (row?.action as? Action.Go)?.route
+  if (target == Route.Other && other != null) return other.albumId
   val own = when (target) {
     Route.NowPlaying -> library.song(playing)
     is Route.FolderSongs -> library.folders[target.path]?.firstOrNull()
@@ -55,18 +56,25 @@ fun previewAlbum(route: Route, selected: Int, row: Row?, library: Library, playi
   return library.albums[(selected * 3 + route.title.length) % library.albums.size].id
 }
 
-/** The contents of every list screen. Screens that are not lists return no rows. */
+/**
+ * The contents of every list screen. Screens that are not lists return no rows.
+ *
+ * @param otherApp the app that plays something besides this one, "" when none does, or null where that is unknown.
+ */
 fun buildRows(
   route: Route,
   library: Library,
   settings: Settings,
   features: Features = Features(),
+  otherApp: String? = null,
 ): List<Row> = when (route) {
-  Route.Main -> listOf(
+  Route.Main -> listOfNotNull(
     go(Route.Music),
     Row("Shuffle Songs", Action.ShuffleAll),
     go(Route.Settings),
     go(Route.NowPlaying),
+    // Classic has no room for the name, and shows the cover instead.
+    otherApp?.let { go(Route.Other).copy(value = it.ifEmpty { "Nothing" }.takeIf { settings.style != Style.Classic }) },
   )
   Route.Music -> listOfNotNull(
     Route.CoverFlow.takeIf { settings.style == Style.Classic },
@@ -96,7 +104,7 @@ fun buildRows(
     Row("Haptics", Action.ToggleHaptics, value = onOff(settings.haptics)).takeIf { features.haptics },
   )
   Route.Theme -> ThemeColor.entries.map { Row(it.label, Action.PickTheme(it)) }
-  Route.NowPlaying, is Route.Deal -> emptyList()
+  Route.NowPlaying, Route.Other, is Route.Deal -> emptyList()
 }
 
 private fun go(route: Route) = Row(route.title, Action.Go(route))

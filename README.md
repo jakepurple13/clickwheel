@@ -18,6 +18,7 @@ A music player for the songs you already have, with a click wheel you turn with 
 - **Two styles**: Simple, or Classic with covers beside the menus and Cover Flow.
 - **Square player** when there is little room, such as in split screen: big buttons to touch, and the cover fills the display.
 - **Plays in the background**, with lock screen controls on Android and iPhone, and media keys and Now Playing on a computer.
+- **Controls other apps on a Mac**: On This Mac shows what Spotify, Music or a browser plays, with the wheel as the remote.
 - **Starts and stops like a real player**: a light runs around the wheel, then the menu slides in. Closing the window on a computer plays it backwards.
 - **Private**: no account, no ads, no streaming.
 
@@ -55,6 +56,10 @@ The player has no window frame. Drag it by its metal body, and point at it to se
 - **Close** and **minimize**.
 - **Change shape**, which turns the player around into a small square one without a wheel, and back.
 - **Pin**, on the other side, which keeps it above other windows.
+
+**On This Mac**, in the main menu, shows the song another app plays. The buttons control that app, the wheel changes the volume of the whole Mac, and the middle button lets the wheel move through the song. The small player and the menus follow along while it is open. Other apps only share the current song, so their playlists stay in their own window.
+
+macOS has no official way to do this. Clickwheel asks through the Perl that comes with macOS, so a macOS update could stop it. Then the screen says that nothing is playing, and everything else still works.
 
 Closing the window does not stop the music. Clickwheel stays in the menu bar (Mac) or by the clock (Windows, Linux):
 

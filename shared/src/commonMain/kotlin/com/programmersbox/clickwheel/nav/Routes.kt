@@ -25,6 +25,9 @@ sealed interface Route : NavKey {
   @Serializable data object Theme : Route { override val title get() = "Theme" }
   @Serializable data object NowPlaying : Route { override val title get() = "Now Playing" }
 
+  /** What another app plays. */
+  @Serializable data object Other : Route { override val title get() = "On This Mac" }
+
   /** The card-dealing animation that ends on [songId]. */
   @Serializable data class Deal(val songId: Long) : Route { override val title get() = "Shuffle Songs" }
 }

@@ -39,8 +39,8 @@ class Shell(private val desktop: DesktopDevice, private val exit: () -> Unit) {
   private var quitting = false
 
   val settings get() = ipod?.vm?.settings
-  val song get() = ipod?.vm?.run { library?.song(player.now.songId) }
-  val isPlaying get() = ipod?.vm?.player?.now?.isPlaying == true
+  val song get() = ipod?.playing?.song
+  val isPlaying get() = ipod?.playing?.isPlaying == true
 
   fun attach(ipod: IpodState, window: NucleusWindow, frames: CoroutineScope) {
     this.ipod = ipod

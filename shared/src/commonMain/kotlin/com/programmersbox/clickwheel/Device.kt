@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.programmersbox.clickwheel.model.Song
 import com.programmersbox.clickwheel.playback.MusicPlayer
+import com.programmersbox.clickwheel.playback.OtherPlayer
 
 /** The parts of the app that each platform provides in its own way. */
 class Device(
@@ -13,6 +14,8 @@ class Device(
   val volume: VolumeControl,
   val settings: DataStore<Preferences>,
   val features: Features = Features(),
+  /** Null where apps cannot see what others play. */
+  val other: OtherPlayer? = null,
 )
 
 /** Settings that only make sense on some devices. */

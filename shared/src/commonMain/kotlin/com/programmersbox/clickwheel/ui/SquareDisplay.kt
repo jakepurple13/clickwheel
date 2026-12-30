@@ -65,7 +65,7 @@ fun SquareDisplay(state: IpodState, feedback: Feedback, insets: PaddingValues) {
   Screens(state) { route ->
     when (route) {
       Route.Main -> Home(state, feedback, insets)
-      Route.NowPlaying -> SquarePlaying(state, feedback, insets)
+      Route.NowPlaying, Route.Other -> SquarePlaying(state, route, feedback, insets)
       is Route.Deal -> DealScreen(route.songId, state.vm.library) { state.finishDeal(route.songId) }
       else -> SquareList(route, state, insets)
     }
@@ -90,16 +90,22 @@ private val Pages = listOf(
   ),
 )
 
+private val OtherPage = listOf(Tile(Route.Other.title, Glyphs.loud, 0xFF4B5563, row = 4))
+
 @Composable
 private fun Home(state: IpodState, feedback: Feedback, insets: PaddingValues) {
-  val pages = rememberPagerState { Pages.size }
+  val tiles = remember { if (state.otherApp == null) Pages else Pages + listOf(OtherPage) }
+  val pages = rememberPagerState { tiles.size }
   val scope = rememberCoroutineScope()
-  // The arrow keys only move over the first page.
-  LaunchedEffect(state.pointing) { if (state.pointing) pages.animateScrollToPage(0) }
+  // The arrow keys only move over the rows of the main menu.
+  val pointed = if (state.pointing) state.selected(Route.Main) else -1
+  LaunchedEffect(pointed) {
+    if (pointed >= 0) pages.animateScrollToPage(tiles.indexOfFirst { page -> page.any { it.row == pointed } }.coerceAtLeast(0))
+  }
   Column(Modifier.fillMaxSize().background(HomeBackground).padding(insets), horizontalAlignment = Alignment.CenterHorizontally) {
     HorizontalPager(pages, Modifier.weight(1f)) { page ->
       Column(Modifier.fillMaxSize().padding(horizontal = 14.dp).padding(top = 10.dp)) {
-        for (pair in Pages[page].chunked(2)) Row(Modifier.weight(1f)) {
+        for (pair in tiles[page].chunked(2)) Row(Modifier.weight(1f)) {
           for (tile in pair) HomeTile(tile, state.pointing && state.selected(Route.Main) == tile.row, Modifier.weight(1f)) {
             feedback.press()
             if (tile.route != null) state.go(tile.route) else state.tap(tile.row)
@@ -108,7 +114,7 @@ private fun Home(state: IpodState, feedback: Feedback, insets: PaddingValues) {
       }
     }
     Row {
-      repeat(Pages.size) { page ->
+      repeat(tiles.size) { page ->
         Box(
           Modifier.size(26.dp)
             .clickable(null, null, role = Role.Button) { scope.launch { pages.animateScrollToPage(page) } }
@@ -146,7 +152,7 @@ private fun HomeTile(tile: Tile, pointed: Boolean, modifier: Modifier, onTap: ()
 @Composable
 private fun SquareList(route: Route, state: IpodState, insets: PaddingValues) {
   val vm = state.vm
-  val rows = remember(route, vm.library, vm.settings) { state.rows(route) }
+  val rows = remember(route, vm.library, vm.settings, state.otherApp) { state.rows(route) }
   Column(Modifier.fillMaxSize().background(LocalPalette.current.screen)) {
     SquareHeader(route, state, insets)
     when {

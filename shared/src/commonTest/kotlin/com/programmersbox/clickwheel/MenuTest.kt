@@ -26,6 +26,14 @@ class MenuTest {
     rows(Route.Settings, Settings(theme = ThemeColor.Pink, appearance = Appearance.Dark, haptics = false)).map { it.value },
   )
 
+  @Test fun otherAppsHaveARowOnlyWhereTheyCanBeSeen() {
+    fun last(app: String?, style: Style = Style.Simple) = buildRows(Route.Main, library, Settings(style = style), otherApp = app).last().let { it.label to it.value }
+    assertEquals("Now Playing" to null, last(null))
+    assertEquals("On This Mac" to "Nothing", last(""))
+    assertEquals("On This Mac" to "Spotify", last("Spotify"))
+    assertEquals("On This Mac" to null, last("Spotify", Style.Classic))
+  }
+
   @Test fun coverFlowAppearsOnlyInClassic() {
     assertEquals("Playlists", rows(Route.Music).first().label)
     assertEquals("Cover Flow", rows(Route.Music, Settings(style = Style.Classic)).first().label)
