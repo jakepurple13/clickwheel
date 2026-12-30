@@ -4,6 +4,9 @@ import androidx.navigation3.runtime.NavKey
 import com.programmersbox.clickwheel.model.folderName
 import kotlinx.serialization.Serializable
 
+/** What the screen with the songs of other apps is called on this device. */
+internal expect val otherAppsTitle: String
+
 @Serializable
 sealed interface Route : NavKey {
   val title: String
@@ -26,7 +29,7 @@ sealed interface Route : NavKey {
   @Serializable data object NowPlaying : Route { override val title get() = "Now Playing" }
 
   /** What another app plays. */
-  @Serializable data object Other : Route { override val title get() = "On This Mac" }
+  @Serializable data object Other : Route { override val title get() = otherAppsTitle }
 
   /** The card-dealing animation that ends on [songId]. */
   @Serializable data class Deal(val songId: Long) : Route { override val title get() = "Shuffle Songs" }

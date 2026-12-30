@@ -1,0 +1,29 @@
+name: Windows try
+on:
+  push:
+    branches: [windows-now-playing]
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: |
+            21
+            17
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :desktopApp:windowsHelper :desktopApp:windowsTestPlayer
+        shell: bash
+      - run: ./gradlew :desktopApp:packageMsi :desktopApp:createDistributable
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Clickwheel-windows-try
+          path: desktopApp/build/compose/binaries/main/msi/*.msi
+      - run: find desktopApp/build/compose/binaries/main/app -name now-playing.exe | grep .
+        shell: bash
+      - run: ./gradlew :shared:jvmTest :desktopApp:test
+        shell: bash

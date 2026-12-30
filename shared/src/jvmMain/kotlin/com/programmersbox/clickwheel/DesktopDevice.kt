@@ -4,7 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.programmersbox.clickwheel.data.ComputerMusic
 import com.programmersbox.clickwheel.data.wholeComputer
 import com.programmersbox.clickwheel.playback.FfmpegEngine
-import com.programmersbox.clickwheel.playback.MacOtherPlayer
+import com.programmersbox.clickwheel.playback.DesktopOtherPlayer
 import com.programmersbox.clickwheel.playback.QueuePlayer
 import com.programmersbox.clickwheel.playback.SystemControls
 import dev.nucleusframework.core.runtime.NucleusUiThread
@@ -27,7 +27,7 @@ class DesktopDevice(updates: AppUpdates? = null) {
   private val controls = SystemControls(MainScope(), File(dataFolder(), "now-playing"), music::coverImage)
   private val player = QueuePlayer(engine) { now, song -> controls.show(now, song, engine.positionMs) }
 
-  private val otherApps = if (isMac) MacOtherPlayer { NucleusUiThread.post(it) } else null
+  private val otherApps = if (DesktopOtherPlayer.isAvailable) DesktopOtherPlayer { NucleusUiThread.post(it) } else null
 
   val device = Device(
     music = music,

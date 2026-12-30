@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class MacOtherPlayerTest {
+class HelperMessageTest {
   private val line =
     """{"kind":"song","pid":7,"app":"Spotify","title":"Low Orbit","artist":"Satellite Hearts","album":"Ground Control",
       "duration":221.5,"elapsed":90,"since":1000,"rate":1,"playing":true,"coverId":42,"new":"ignored"}"""

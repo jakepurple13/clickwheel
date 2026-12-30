@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.decodeToImageBitmap
 import com.programmersbox.clickwheel.VolumeControl
+import com.programmersbox.clickwheel.isMac
+import com.programmersbox.clickwheel.isWindows
 import com.programmersbox.clickwheel.model.Song
 import java.io.File
 import java.io.IOException
@@ -15,7 +17,7 @@ import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** One line from the helper. See now-playing.m. Times are in seconds. */
+/** One line from the helper. See now-playing.m and now-playing.cpp. Times are in seconds. */
 @Serializable
 internal data class HelperMessage(
   val kind: String,
@@ -64,12 +66,14 @@ internal data class HelperMessage(
 }
 
 /**
- * macOS tells only programs signed by Apple what other apps play. Its own Perl is one, so that runs a small helper,
- * which writes a line for every change and reads commands. If a macOS update stops this, nothing ever seems to play.
+ * A small helper asks the system what other apps play. It writes a line for every change and reads commands.
+ *
+ * macOS answers only programs signed by Apple. Its own Perl is one, so that runs the helper. If a macOS update stops this,
+ * nothing ever seems to play. Windows answers everyone, and there the helper is a program beside the app.
  *
  * @param onMain runs a block on the main thread.
  */
-class MacOtherPlayer(private val onMain: (() -> Unit) -> Unit) : OtherPlayer {
+class DesktopOtherPlayer(private val onMain: (() -> Unit) -> Unit) : OtherPlayer {
   private var process: Process? = null
   private var last by mutableStateOf<HelperMessage?>(null)
   private var lastCover: Pair<Long, ImageBitmap>? = null
@@ -92,27 +96,31 @@ class MacOtherPlayer(private val onMain: (() -> Unit) -> Unit) : OtherPlayer {
   fun start() {
     thread(isDaemon = true, name = "other-apps") {
       try {
-        val helper = File.createTempFile("clickwheel", ".dylib")
-        try {
-          val source = MacOtherPlayer::class.java.getResourceAsStream("/now-playing.dylib") ?: return@thread
-          source.use { from -> helper.outputStream().use(from::copyTo) }
-          listen(helper)
-        } finally {
-          helper.delete()
-        }
+        if (isMac) runMacHelper() else windowsHelper?.let { listen(listOf(it.path)) }
       } catch (_: IOException) {
         // Without the helper there is nothing to show.
       }
     }
   }
 
-  private fun listen(helper: File) {
-    val started = ProcessBuilder("/usr/bin/perl", "-e", LOAD, helper.path).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+  private fun runMacHelper() {
+    val helper = File.createTempFile("clickwheel", ".dylib")
+    try {
+      val source = DesktopOtherPlayer::class.java.getResourceAsStream("/now-playing.dylib") ?: return
+      source.use { from -> helper.outputStream().use(from::copyTo) }
+      // Loaded by the first line. Waiting for the end would leave the file behind, because the app does not wait for this thread.
+      listen(listOf("/usr/bin/perl", "-e", LOAD, helper.path)) { helper.delete() }
+    } finally {
+      helper.delete()
+    }
+  }
+
+  private fun listen(command: List<String>, onLine: () -> Unit = {}) {
+    val started = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start()
     onMain { process = started }
     val own = ProcessHandle.current().pid()
     started.inputStream.bufferedReader().forEachLine { line ->
-      // Loaded by now. Waiting for the end would leave the file behind, because the app does not wait for this thread.
-      helper.delete()
+      onLine()
       val message = HelperMessage.parse(line) ?: return@forEachLine
       val cover = message.cover?.let(::decode)
       onMain {
@@ -163,8 +171,13 @@ class MacOtherPlayer(private val onMain: (() -> Unit) -> Unit) : OtherPlayer {
     }
   }
 
-  private companion object {
-    const val LOAD = "require DynaLoader; my \$l = DynaLoader::dl_load_file(\$ARGV[0], 0) or exit 1; " +
+  companion object {
+    private val windowsHelper = System.getProperty("compose.application.resources.dir")?.let { File(it, "now-playing.exe") }
+
+    /** Not on Linux, and not on Windows when the app was built without the helper. */
+    val isAvailable get() = isMac || isWindows && windowsHelper?.isFile == true
+
+    private const val LOAD = "require DynaLoader; my \$l = DynaLoader::dl_load_file(\$ARGV[0], 0) or exit 1; " +
       "my \$s = DynaLoader::dl_find_symbol(\$l, 'clickwheel_run') or exit 1; " +
       "DynaLoader::dl_install_xsub('main::run', \$s); main::run();"
   }
