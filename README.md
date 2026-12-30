@@ -16,7 +16,7 @@ A music player for the songs you already have, with a click wheel you turn with 
 - **On-The-Go playlist**: hold the middle button on a song to add it.
 - **Six colors**, each with a light and a dark body.
 - **Two styles**: Simple, or Classic with covers beside the menus and Cover Flow.
-- **Square player** when there is little room, such as in split screen: big buttons to touch, and the cover fills the display.
+- **Square player** when there is little room, such as in split screen, or when the phone itself is almost square: big buttons to touch, and the cover fills the display.
 - **Plays in the background**, with lock screen controls on Android and iPhone, and media keys and Now Playing on a computer.
 - **Controls other apps on a Mac**: On This Mac shows what Spotify, Music or a browser plays, with the wheel as the remote.
 - **Starts and stops like a real player**: a light runs around the wheel, then the menu slides in. Closing the window on a computer plays it backwards.

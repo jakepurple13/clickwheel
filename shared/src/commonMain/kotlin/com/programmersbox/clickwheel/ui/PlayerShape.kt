@@ -26,8 +26,13 @@ private val Morph = CubicBezierEasing(0.55f, 0.05f, 0.25f, 1f)
 private val SpeedUp = CubicBezierEasing(0.5f, 0f, 0.8f, 0.6f)
 private val SlowDown = CubicBezierEasing(0.2f, 0.4f, 0.4f, 1f)
 
-/** True when the tall player would be too small to use comfortably. */
-fun needsSquare(width: Dp, height: Dp) = minOf(width.value / DesignWidth, height.value / DesignHeight) < 0.75f
+/** True when the tall player would be too small to use comfortably, or when a phone's screen is almost square itself. */
+fun needsSquare(width: Dp, height: Dp): Boolean {
+  val tooSmall = minOf(width.value / DesignWidth, height.value / DesignHeight) < 0.75f
+  // An unfolded phone or a tablet has room for the tall player.
+  val almostSquare = width < 600.dp && height < width * 1.25f
+  return tooSmall || almostSquare
+}
 
 /**
  * Whether the player is tall or square, and how far it is between the two.

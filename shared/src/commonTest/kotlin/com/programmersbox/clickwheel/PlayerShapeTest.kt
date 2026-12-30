@@ -21,6 +21,12 @@ class PlayerShapeTest {
     assertEquals(true, needsSquare(180.dp, 780.dp))
   }
 
+  @Test fun almostSquarePhonesAreSquare() {
+    assertEquals(true, needsSquare(432.dp, 496.dp))
+    assertEquals(true, needsSquare(496.dp, 432.dp))
+    assertEquals(false, needsSquare(411.dp, 640.dp))
+  }
+
   @Test fun theDisplayChangesOnlyWhileTheBackShows() = repeat(100) {
     val swapped = showsSquare((it + 1) / 100f, target = true) != showsSquare(it / 100f, target = true)
     if (swapped) assertTrue(turnAngle(it / 100f) in 91f..269f)
