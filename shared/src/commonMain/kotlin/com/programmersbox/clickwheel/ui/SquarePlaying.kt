@@ -62,8 +62,8 @@ internal fun SquarePlaying(state: IpodState, route: Route, feedback: Feedback, i
     if (song == null) {
       NothingPlaying(route)
     } else {
-      AnimatedContent(song.albumId, transitionSpec = { skip(state.skipDirection) }, label = "cover") {
-        Cover(it, Modifier.sharedCover(it).fillMaxSize())
+      AnimatedContent(song, transitionSpec = { skip(state.skipDirection) }, contentKey = { coverKey(route, it) }, label = "cover") {
+        Cover(it.albumId, Modifier.sharedCover(it.albumId).fillMaxSize())
       }
       Box(
         Modifier.fillMaxSize().clickable(null, null, onClickLabel = if (controls) "Hide controls" else "Show controls") { controls = !controls },

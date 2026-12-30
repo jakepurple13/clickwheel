@@ -75,11 +75,12 @@ fun NowPlayingScreen(state: IpodState, route: Route) {
     // The cover rests a little smaller while paused and pops up when playing.
     val scale by animateFloatAsState(if (now.isPlaying) 1f else 0.9f, spring(0.45f, 380f), label = "cover")
     AnimatedContent(
-      song.albumId, Modifier.offset(if (classic) 14.dp else 12.dp, if (classic) 14.dp else 22.dp).graphicsLayer { scaleX = scale; scaleY = scale },
-      transitionSpec = { skip(direction) }, label = "cover",
-    ) {
-      if (classic) ReflectedCover(it, 118.dp, coverModifier = Modifier.sharedCover(it), tilt = arrivingTilt(16f))
-      else Cover(it, Modifier.sharedCover(it).shadow(3.dp).size(112.dp))
+      song, Modifier.offset(if (classic) 14.dp else 12.dp, if (classic) 14.dp else 22.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+      transitionSpec = { skip(direction) }, contentKey = { coverKey(route, it) }, label = "cover",
+    ) { shown ->
+      val album = shown.albumId
+      if (classic) ReflectedCover(album, 118.dp, coverModifier = Modifier.sharedCover(album), tilt = arrivingTilt(16f))
+      else Cover(album, Modifier.sharedCover(album).shadow(3.dp).size(112.dp))
     }
 
     AnimatedContent(
@@ -104,6 +105,9 @@ fun NowPlayingScreen(state: IpodState, route: Route) {
     ) { volume -> if (volume) VolumeMeter(state) else ProgressMeter(state, route, song) }
   }
 }
+
+/** Songs of an album share a cover, which stays in place between them. Another app may send a song's cover late. */
+internal fun coverKey(route: Route, song: Song) = if (route == Route.Other) song.id else song.albumId
 
 /** The old song leaves on one side while the new one springs in from the other. */
 internal fun <S> AnimatedContentTransitionScope<S>.skip(direction: Int): ContentTransform =

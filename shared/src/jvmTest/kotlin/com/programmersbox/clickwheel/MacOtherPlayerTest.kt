@@ -28,5 +28,13 @@ class MacOtherPlayerTest {
 
   @Test fun liveStreamHasNoEnd() = assertEquals(8_090_000, message.copy(duration = 0.0).positionMs(9_000_000))
 
+  @Test fun pausedSongKeepsItsCover() {
+    val paused = message.copy(playing = false, coverId = 0)
+    assertEquals(42, paused.withCoverOf(message).coverId)
+    assertEquals(0, paused.copy(title = "Glass Elevator").withCoverOf(message).coverId)
+    assertEquals(43, paused.copy(coverId = 43).withCoverOf(message).coverId)
+    assertEquals(0, paused.withCoverOf(null).coverId)
+  }
+
   @Test fun brokenLineIsIgnored() = assertNull(HelperMessage.parse("not json"))
 }

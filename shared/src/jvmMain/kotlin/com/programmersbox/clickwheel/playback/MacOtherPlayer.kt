@@ -41,6 +41,12 @@ internal data class HelperMessage(
     return if (duration > 0) at.coerceAtMost((duration * 1000).toLong()) else at
   }
 
+  /** Players such as Spotify leave the cover out for a moment when a song pauses or starts over. */
+  fun withCoverOf(before: HelperMessage?): HelperMessage {
+    val same = before != null && app == before.app && title == before.title && artist == before.artist && album == before.album
+    return if (coverId == 0L && same) copy(coverId = before.coverId) else this
+  }
+
   fun toSong(): OtherSong {
     val id = listOf(app, title, artist, album).hashCode().toLong()
     val song = Song(id, title, artist, album, albumId = if (coverId != 0L) coverId else id, durationMs = (duration * 1000).toLong())
@@ -116,7 +122,7 @@ class MacOtherPlayer(private val onMain: (() -> Unit) -> Unit) : OtherPlayer {
           message.kind != "song" || message.pid == own -> last = null
           else -> {
             if (cover != null) lastCover = message.coverId to cover
-            last = message.copy(cover = null)
+            last = message.copy(cover = null).withCoverOf(last)
           }
         }
       }
