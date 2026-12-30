@@ -172,8 +172,9 @@ static Song readSong(Session const &session) {
   song.album = to_string(found.AlbumTitle());
   try {
     readCover(found.Thumbnail(), song);
-  } catch (hresult_error const &) {
+  } catch (hresult_error const &error) {
     // The song is still worth showing without its cover.
+    fprintf(stderr, "No cover: %s\n", to_string(error.message()).c_str());
   }
   return song;
 }
