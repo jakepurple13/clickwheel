@@ -44,7 +44,7 @@ static bool finish(Operation const &operation) {
   return operation.wait_for(std::chrono::seconds(3)) == AsyncStatus::Completed;
 }
 
-static std::string quoted(std::string const &text) {
+static std::string jsonText(std::string const &text) {
   std::string out = "\"";
   for (unsigned char c : text) {
     if (c == '"' || c == '\\') {
@@ -257,8 +257,8 @@ class Watcher {
     double since = seconds(times.LastUpdatedTime());
     // Players that never say where they are leave this at the year 1601.
     if (since <= 0) since = seconds(clock::now());
-    std::string line = "{\"kind\":\"song\",\"app\":" + quoted(song.app) + ",\"title\":" + quoted(song.title) +
-                       ",\"artist\":" + quoted(song.artist) + ",\"album\":" + quoted(song.album) +
+    std::string line = "{\"kind\":\"song\",\"app\":" + jsonText(song.app) + ",\"title\":" + jsonText(song.title) +
+                       ",\"artist\":" + jsonText(song.artist) + ",\"album\":" + jsonText(song.album) +
                        ",\"duration\":" + number(seconds(times.EndTime() - times.StartTime())) +
                        ",\"elapsed\":" + number(seconds(times.Position() - times.StartTime())) + ",\"since\":" + number(since) +
                        ",\"rate\":" + number(rate ? rate.Value() : 1) + ",\"playing\":" + (isPlaying(session) ? "true" : "false") +
