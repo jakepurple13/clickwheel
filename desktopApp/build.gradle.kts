@@ -38,8 +38,34 @@ dependencies {
   implementation(libs.nucleus.menu.macos)
   implementation(libs.nucleus.tray.app)
   implementation(libs.nucleus.updater)
+  testImplementation(kotlin("test"))
   runtimeOnly("${libs.javacpp.get()}:$nativePlatform")
   runtimeOnly("${libs.ffmpeg.get()}:$nativePlatform")
+}
+
+val onWindows = System.getProperty("os.name").startsWith("Windows")
+val appResources = layout.buildDirectory.dir("appResources")
+
+/** Compiles a program from src/windowsHelper. Only Windows can build these, and only Windows needs them. */
+fun windowsProgram(task: String, name: String, folder: Provider<Directory>) = tasks.register<Exec>(task) {
+  val sources = layout.projectDirectory.dir("src/windowsHelper")
+  inputs.dir(sources)
+  outputs.dir(folder)
+  commandLine("cmd", "/c", sources.file("build.bat").asFile.path, sources.file("$name.cpp").asFile.path, folder.get().asFile.path)
+}
+
+/** What lets the Windows app see and control the songs of other apps. */
+val windowsHelper = windowsProgram("windowsHelper", "now-playing", appResources.map { it.dir("windows") })
+val testPlayer = windowsProgram("windowsTestPlayer", "test-player", layout.buildDirectory.dir("windowsTestPlayer"))
+
+if (onWindows) {
+  tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(windowsHelper) }
+  tasks.test {
+    dependsOn(windowsHelper, testPlayer)
+    systemProperty("compose.application.resources.dir", appResources.get().dir("windows").asFile.path)
+    systemProperty("testPlayer", layout.buildDirectory.file("windowsTestPlayer/test-player.exe").get().asFile.path)
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+  }
 }
 
 compose.desktop {
@@ -57,6 +83,7 @@ compose.desktop {
       targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
       packageName = "Clickwheel"
       packageVersion = appVersion
+      if (onWindows) appResourcesRootDir = appResources
       // The last two are for the updater: GitHub needs the ciphers of jdk.crypto.ec.
       modules("java.desktop", "jdk.unsupported", "java.net.http", "jdk.crypto.ec")
       macOS {

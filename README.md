@@ -18,7 +18,7 @@ A music player for the songs you already have, with a click wheel you turn with 
 - **Two styles**: Simple, or Classic with covers beside the menus and Cover Flow.
 - **Square player** when there is little room, such as in split screen, or when the phone itself is almost square: big buttons to touch, and the cover fills the display.
 - **Plays in the background**, with lock screen controls on Android and iPhone, and media keys and Now Playing on a computer.
-- **Controls other apps on a Mac**: On This Mac shows what Spotify, Music or a browser plays, with the wheel as the remote.
+- **Controls other apps on a Mac or PC**: On This Mac, or On This PC, shows what Spotify or a browser plays, with the wheel as the remote.
 - **Starts and stops like a real player**: a light runs around the wheel, then the menu slides in. Closing the window on a computer plays it backwards.
 - **Private**: no account, no ads, no streaming.
 
@@ -57,7 +57,7 @@ The player has no window frame. Drag it by its metal body, and point at it to se
 - **Change shape**, which turns the player around into a small square one without a wheel, and back.
 - **Pin**, on the other side, which keeps it above other windows.
 
-**On This Mac**, in the main menu, shows the song another app plays. The buttons control that app, the wheel changes the volume of the whole Mac, and the middle button lets the wheel move through the song. The small player and the menus follow along while it is open. Other apps only share the current song, so their playlists stay in their own window.
+**On This Mac**, or **On This PC** on Windows, in the main menu, shows the song another app plays. The buttons control that app, the wheel changes the volume of the whole computer, and the middle button lets the wheel move through the song. The small player and the menus follow along while it is open. Other apps only share the current song, so their playlists stay in their own window.
 
 macOS has no official way to do this. Clickwheel asks through the Perl that comes with macOS, so a macOS update could stop it. Then the screen says that nothing is playing, and everything else still works.
 
@@ -95,6 +95,8 @@ Release builds are signed with `~/.android/clickwheel.keystore`, and its passwor
 ```sh
 ./gradlew :desktopApp:run
 ```
+
+On Windows, showing what other apps play needs Visual Studio with C++ to build. Without it, the app leaves that out.
 
 To make an installer, run `packageDmg`, `packageMsi` or `packageDeb` in `:desktopApp` on the matching system.
 

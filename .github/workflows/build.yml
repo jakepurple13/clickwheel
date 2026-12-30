@@ -127,7 +127,7 @@ jobs:
         run: |
           release=()
           if [ "$GITHUB_REF_TYPE" = tag ]; then release=(-Prelease); fi
-          ./gradlew :shared:jvmTest :desktopApp:createDistributable :desktopApp:${{ matrix.task }} "${release[@]}"
+          ./gradlew :shared:jvmTest :desktopApp:test :desktopApp:createDistributable :desktopApp:${{ matrix.task }} "${release[@]}"
         shell: bash
       # Runs the app with the Java packed beside it. Perl stops it when it hangs, for example to show an error.
       - name: Check that the app starts
