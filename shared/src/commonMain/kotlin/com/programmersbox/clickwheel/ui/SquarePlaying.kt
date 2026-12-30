@@ -120,7 +120,7 @@ private fun Controls(state: IpodState, song: Song, feedback: Feedback, insets: P
 
 /** Tap or drag to another place in the song. Its touch area is much taller than the line. */
 @Composable
-private fun SeekBar(fraction: () -> Float, onHold: (Float?) -> Unit, onSeek: (Float) -> Unit) {
+internal fun SeekBar(fraction: () -> Float, onHold: (Float?) -> Unit, color: Color = Color.White, onSeek: (Float) -> Unit) {
   val seek by rememberUpdatedState(onSeek)
   val hold by rememberUpdatedState(onHold)
   val shown = fraction().coerceIn(0f, 1f)
@@ -150,16 +150,17 @@ private fun SeekBar(fraction: () -> Float, onHold: (Float?) -> Unit, onSeek: (Fl
         progressBarRangeInfo = ProgressBarRangeInfo(shown, 0f..1f)
         setProgress { seek(it.coerceIn(0f, 1f)); true }
       },
+    color,
   )
 }
 
 @Composable
-private fun Bar(fraction: () -> Float, modifier: Modifier) {
+private fun Bar(fraction: () -> Float, modifier: Modifier, color: Color = Color.White) {
   Canvas(modifier.height(28.dp)) {
     val thick = 6.dp.toPx()
     val at = Offset(0f, (size.height - thick) / 2)
     val round = CornerRadius(thick / 2)
-    drawRoundRect(Color(0x59FFFFFF), at, Size(size.width, thick), round)
-    drawRoundRect(Color.White, at, Size(size.width * fraction().coerceIn(0f, 1f), thick), round)
+    drawRoundRect(color.copy(alpha = 0.35f), at, Size(size.width, thick), round)
+    drawRoundRect(color, at, Size(size.width * fraction().coerceIn(0f, 1f), thick), round)
   }
 }

@@ -1,6 +1,7 @@
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
+  alias(libs.plugins.androidx.baselineprofile)
 }
 
 android {
@@ -45,7 +46,16 @@ kotlin {
   jvmToolchain(17)
 }
 
+// Profiling builds install beside the real app, so they never touch its settings.
+androidComponents {
+  listOf("benchmarkRelease", "nonMinifiedRelease").forEach { type ->
+    onVariants(selector().withBuildType(type)) { it.applicationId = "com.programmersbox.clickwheel.benchmark.target" }
+  }
+}
+
 dependencies {
   implementation(project(":shared"))
   implementation(libs.androidx.activity.compose)
+  implementation(libs.androidx.profileinstaller)
+  baselineProfile(project(":benchmark"))
 }

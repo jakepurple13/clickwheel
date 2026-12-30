@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,6 +43,8 @@ class MainActivity : ComponentActivity() {
     askedBefore = savedInstanceState?.getBoolean("asked") ?: false
     if (savedInstanceState == null && !vm.hasPermission) permission.launch(MUSIC_PERMISSION)
     setContent {
+      // Tells Android, and the benchmarks, when the music is really there.
+      ReportDrawnWhen { vm.settings != null && (vm.library != null || !vm.hasPermission) }
       IpodScreen(rememberIpodState(vm) { permission.launch(MUSIC_PERMISSION) })
     }
   }

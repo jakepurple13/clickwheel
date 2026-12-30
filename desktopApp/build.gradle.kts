@@ -28,7 +28,12 @@ val nativePlatform = run {
 dependencies {
   implementation(project(":shared"))
   implementation(libs.compose.desktop)
+  implementation(libs.jna)
   implementation(libs.nucleus.application)
+  implementation(libs.nucleus.launcher.macos)
+  implementation(libs.nucleus.launcher.windows)
+  implementation(libs.nucleus.menu.macos)
+  implementation(libs.nucleus.tray.app)
   runtimeOnly("${libs.javacpp.get()}:$nativePlatform")
   runtimeOnly("${libs.ffmpeg.get()}:$nativePlatform")
 }

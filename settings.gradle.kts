@@ -34,4 +34,5 @@ rootProject.name = "Clickwheel"
 
 include(":shared")
 include(":app")
+include(":benchmark")
 include(":desktopApp")

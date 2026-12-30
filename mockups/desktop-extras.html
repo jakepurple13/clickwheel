@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clickwheel around the desktop</title>
+<style>
+  :root { --page:#eceef0; --text:#1c2025; --soft:#555c65; --panel:#fff; --edge:#d3d7dc; color-scheme:light }
+  @media (prefers-color-scheme:dark) { :root { --page:#1b1d21; --text:#eef0f3; --soft:#adb4bd; --panel:#26292e; --edge:#3a3e45; color-scheme:dark } }
+  * { box-sizing:border-box }
+  body { margin:0; padding:36px 24px 64px; background:var(--page); color:var(--text); font:16px/1.5 -apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif }
+  main { max-width:1120px; margin:auto } h1 { font-size:30px; line-height:1.2; margin:0 0 6px; letter-spacing:-.02em } h2 { font-size:22px; margin:44px 0 4px; line-height:1.25 }
+  p { margin:0; max-width:70ch } .note { color:var(--soft) }
+  .pick { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 }
+  .pick button { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--edge); border-radius:8px; padding:6px 13px; cursor:pointer }
+  .pick button[aria-pressed=true] { background:#2f6fb5; border-color:#2f6fb5; color:#fff } :focus-visible { outline:3px solid #2f6fb5; outline-offset:2px }
+  button { font:inherit; color:inherit } svg { fill:currentColor; display:block }
+
+  .scene { position:relative; border-radius:14px; overflow:hidden; margin-top:14px; font-size:13px; line-height:1.3; user-select:none; background:linear-gradient(160deg,#6f9cc0,#38597a 55%,#22384f) }
+  .mac.scene { height:470px } .dockscene.scene { height:410px }
+  .light { --menu:#f4f5f7f5; --mink:#16181b; --mline:#0000001f; --bar:#ffffff80; --sh:#0004 } .dark { --menu:#2b2d31f5; --mink:#f1f2f4; --mline:#ffffff24; --bar:#0006; --sh:#0009 }
+  .bar { height:28px; background:var(--bar); color:var(--mink); display:flex; align-items:center; padding:0 10px; gap:2px }
+  .bar button { border:0; background:none; padding:0 10px; height:22px; border-radius:5px; cursor:pointer } .bar button:first-of-type { font-weight:700 } .bar button[aria-expanded=true] { background:#8885 }
+  .bar .right { margin-left:auto; display:flex; align-items:center; gap:12px }
+  .menu { position:absolute; min-width:232px; padding:5px; border-radius:8px; background:var(--menu); color:var(--mink); box-shadow:0 0 0 .5px var(--sh),0 12px 34px var(--sh); z-index:3 }
+  .menu div { display:flex; align-items:center; gap:22px; padding:3px 9px 3px 22px; border-radius:5px; position:relative } .menu div:not(.off):hover { background:#2f7de1; color:#fff } .menu .off { opacity:.5 }
+  .menu div>kbd { margin-left:auto; font:inherit; opacity:.65 } .menu hr { border:0; border-top:1px solid var(--mline); margin:5px 9px } .menu .on::before { content:"✓"; position:absolute; left:7px }
+  .icons { position:absolute; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:10px; padding:8px 10px; border-radius:20px; background:#ffffff40; box-shadow:inset 0 0 0 .5px #fff6 }
+  .icons i { width:52px; height:52px; border-radius:12px; background:linear-gradient(#fff5,#0000),var(--c,#8c97a3); position:relative } .icons .run::after { content:""; position:absolute; bottom:-6px; left:50%; margin-left:-2px; width:4px; height:4px; border-radius:50%; background:#fff }
+  .app { display:grid; place-items:center; color:#fff } .app svg { width:22px; height:40px }
+
+  .win { position:absolute; left:0; right:0; bottom:0; height:46px; background:var(--menu); color:var(--mink); display:flex; justify-content:center; align-items:center; gap:8px }
+  .win i { width:34px; height:34px; border-radius:7px; display:grid; place-items:center; background:var(--c,#8c97a3); position:relative } .win .app svg { width:14px; height:26px } .win .run::after { content:""; position:absolute; bottom:-5px; width:14px; height:3px; border-radius:2px; background:#4a9ccc }
+  .thumb { position:absolute; left:50%; bottom:56px; transform:translateX(-50%); width:216px; border-radius:9px; background:var(--menu); color:var(--mink); padding:9px; box-shadow:0 0 0 .5px var(--sh),0 10px 30px var(--sh) }
+  .thumb header { display:flex; gap:8px; align-items:center; margin-bottom:8px } .thumb header span { flex:1 } .thumb .pic { display:grid; place-items:center; height:140px }
+  .thumb footer { display:flex; justify-content:center; gap:6px; margin-top:8px } .thumb footer button,.strip button { border:0; background:none; border-radius:6px; width:46px; height:32px; display:grid; place-items:center; cursor:pointer } .thumb footer button:hover,.strip button:hover { background:#8883 } .thumb footer svg { width:17px; height:15px }
+
+  .art { background:radial-gradient(circle at 70% 28%,#ffe3a8 0 17%,transparent 17.6%),linear-gradient(#f08a5d 0 52%,#7a3b69 52% 74%,#3b2147 74%) }
+  .pop { position:absolute; top:36px; right:34px } .traybtn { display:grid; place-items:center } .bar .traybtn { padding:0 7px }
+  .ipod { width:320px; height:320px; border-radius:36px; padding:17px; background:linear-gradient(112deg,#fff4,transparent 30%,#0002 60%,#fff3),#4a9ccc; box-shadow:inset 0 1px #fff8,0 18px 44px #0007 } .dark .ipod { background:linear-gradient(112deg,#fff2,transparent 30%,#0003 60%,#fff1),#1d4a66 }
+  .ipod .full { position:relative; height:100%; border-radius:23px; overflow:hidden; box-shadow:0 0 0 5px #0b0c0e } .over { position:absolute; inset:auto 0 0; padding:48px 16px 12px; color:#fff; background:linear-gradient(transparent,#000c 48%) } .over b { font-size:18px; display:block } .over span { font-size:14px; opacity:.9 }
+  .meter { height:5px; border-radius:3px; margin:10px 0; background:linear-gradient(90deg,#fff 38%,#fff5 38%) } .keys { display:flex; justify-content:space-between } .keys button { border:0; background:none; width:60px; height:40px; display:grid; place-items:center; cursor:pointer } .keys svg { height:23px; width:28px }
+  .homekey { position:absolute; left:10px; top:10px; width:40px; height:40px; border-radius:50%; background:#0008; color:#fff; display:grid; place-items:center }
+  .strip { width:330px; padding:12px; border-radius:14px; background:var(--menu); color:var(--mink); box-shadow:0 0 0 .5px var(--sh),0 14px 38px var(--sh); display:grid; grid-template-columns:84px 1fr; gap:4px 14px; align-items:center } .strip .art { width:84px; height:84px; border-radius:8px; grid-row:span 2 } .strip b { display:block; font-size:15px } .strip .meter { grid-column:1/3; margin:8px 0 2px; background:linear-gradient(90deg,#2f7de1 38%,#8886 38%) } .strip .ks { display:flex; margin-left:-12px } .strip svg { height:17px; width:22px }
+</style>
+</head>
+<body><main>
+  <h1>Clickwheel around the desktop</h1>
+  <p>The system draws the menus itself, so what you choose here is what goes in them. Click the menus and icons to try them.</p>
+  <div class="pick" id="look"></div>
+
+  <h2>Mac menu bar</h2>
+  <p class="note">Shown at the top of the screen while Clickwheel is in front.</p>
+  <div class="scene mac" id="menubar"></div>
+
+  <h2>Dock menu and Windows taskbar</h2>
+  <p class="note">On a Mac, right-click the Dock icon. macOS allows only text there. On Windows, point at the taskbar icon.</p>
+  <div class="pick" id="os"></div>
+  <div class="scene dockscene" id="dock"></div>
+
+  <h2>Mini player in the menu bar</h2>
+  <p id="traytext"></p>
+  <div class="pick" id="tray"></div>
+  <div class="scene mac" id="traybox"></div>
+</main>
+<script>
+const [menuScene,dockScene,trayScene,trayText]=['menubar','dock','traybox','traytext'].map(i=>document.getElementById(i));
+const st={look:matchMedia('(prefers-color-scheme:dark)').matches?'Dark':'Light',os:'Mac Dock',tray:'A. Square player',menu:'Controls',playing:true,pop:true};
+const q=new URLSearchParams(location.search);for(const k in st)if(q.has(k))st[k]=q.get(k);
+const svg=(b,d)=>`<svg viewBox="${b}" aria-hidden="true"><path fill-rule="evenodd" d="${d}"/></svg>`;
+const POD=svg('0 0 22 40','M4 0h14a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4zM4 4v12h14V4zM11 20a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM11 25a3 3 0 1 1 0 6 3 3 0 0 1 0-6z');
+const PREV=svg('0 0 22 20','M22 2 12 10 22 18ZM12 2 2 10 12 18Z'),NEXT=svg('0 0 22 20','M0 2 10 10 0 18ZM10 2 20 10 10 18Z'),PLAY=svg('0 0 20 20','M3 1 18 10 3 19Z'),PAUSE=svg('0 0 20 20','M3 1h5v18H3zM12 1h5v18h-5z'),GRID=svg('0 0 20 20','M1 1h8v8H1zM11 1h8v8h-8zM1 11h8v8H1zM11 11h8v8h-8z');
+const play=()=>st.playing?'Pause':'Play';
+const MENUS={
+  Clickwheel:[['About Clickwheel'],0,['Settings…','⌘,'],0,['Hide Clickwheel','⌘H'],['Quit Clickwheel','⌘Q']],
+  Controls:()=>[[play(),'Space'],['Next Song','⌘→'],['Previous Song','⌘←'],0,['Volume Up','⌘↑'],['Volume Down','⌘↓'],0,['Shuffle','⌘S',1],['Repeat','⌘R'],0,['Shuffle All Songs','⇧⌘S']],
+  Go:[['Now Playing','⌘1'],['Artists','⌘2'],['Albums','⌘3'],['Songs','⌘4'],['Playlists','⌘5'],0,['Home','⌘0']],
+  Window:[['Square Player','⌘T'],['Keep on Top','⌘P',1],0,['Minimize','⌘M'],['Close','⌘W']],
+};
+const list=n=>n.map(i=>i?`<div class="${i[2]===1?'on':''} ${i[2]===2?'off':''}">${i[0]}${i[1]?`<kbd>${i[1]}</kbd>`:''}</div>`:'<hr>').join('');
+const NOW=()=>[['Harbor at Noon','',2],['The Paper Boats','',2],0,[play()],['Next Song'],['Previous Song'],0,['Shuffle','',1]];
+const keys=()=>`<button type="button" aria-label="Previous">${PREV}</button><button type="button" data-play aria-label="${play()}">${st.playing?PAUSE:PLAY}</button><button type="button" aria-label="Next">${NEXT}</button>`;
+const right=(tray)=>`<span class="right">${tray?`<button type="button" class="traybtn" data-pop aria-label="Clickwheel" aria-expanded="${st.pop}">${POD.replace('<svg','<svg width="10" height="17"')}</button>`:''}<span>Wed 9:41</span></span>`;
+const TRAY={
+  'A. Square player':['The square player itself drops down from the icon. It has every screen: Home, lists and Now Playing.',()=>`<div class="pop ipod"><div class="full art"><span class="homekey">${GRID.replace('<svg','<svg width="18"')}</span><div class="over"><b>Harbor at Noon</b><span>The Paper Boats</span><div class="meter"></div><div class="keys">${keys()}</div></div></div></div>`],
+  'B. Small controls':['A quiet strip with the cover, song and buttons, drawn like the rest of the system. To pick other music you open the full player.',()=>`<div class="pop strip"><div class="art"></div><div><b>Harbor at Noon</b><span>The Paper Boats</span></div><div class="ks">${keys()}</div><div class="meter"></div></div>`],
+  'Right-click menu':['The same in both options. Right-clicking the icon opens this.',()=>`<div class="pop menu" style="right:60px">${list([...NOW(),0,['Show Player'],['Quit Clickwheel']])}</div>`],
+};
+function draw(){
+  document.querySelectorAll('.scene').forEach(s=>{s.classList.toggle('dark',st.look==='Dark');s.classList.toggle('light',st.look!=='Dark')});
+  const names=Object.keys(MENUS),items=st.menu&&(typeof MENUS[st.menu]==='function'?MENUS[st.menu]():MENUS[st.menu]);
+  menuScene.innerHTML=`<div class="bar">${names.map(n=>`<button type="button" data-menu="${n}" aria-expanded="${n===st.menu}">${n}</button>`).join('')}${right(false)}</div>${items?`<div class="menu" id="open">${list(items)}</div>`:''}`;
+  const b=menuScene.querySelector('[aria-expanded=true]'); if(b)document.getElementById('open').style.cssText=`left:${b.offsetLeft}px;top:30px`;
+  const apps=(w)=>['#e06b5a','#5aa469','APP','#8a62b8','#c9973f'].map(c=>c==='APP'?`<i class="app run" style="--c:#2f7dab">${POD}</i>`:`<i style="--c:${c}"></i>`).join('');
+  dockScene.innerHTML=st.os==='Mac Dock'?`<div class="menu" style="left:50%;bottom:94px;transform:translateX(-50%)">${list([...NOW(),0,['Options'],['Show All Windows'],['Hide'],['Quit']])}</div><div class="icons">${apps()}</div>`
+    :`<div class="thumb"><header><i style="width:10px;color:#4a9ccc">${POD}</i><span>Clickwheel</span></header><div class="pic"><div class="ipod" style="zoom:.42"><div class="full art"></div></div></div><footer>${keys()}</footer></div><div class="win">${apps()}</div>`;
+  trayText.textContent=TRAY[st.tray][0]; trayScene.innerHTML=`<div class="bar"><button type="button">Finder</button><button type="button">File</button><button type="button">Edit</button>${right(true)}</div>${st.pop!==false&&st.pop!=='false'?TRAY[st.tray][1]():''}`;
+  document.querySelectorAll('.pick button').forEach(b=>b.setAttribute('aria-pressed',st[b.dataset.k]===b.textContent));
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-menu],[data-play],[data-pop]');if(!t)return;if(t.dataset.menu)st.menu=st.menu===t.dataset.menu?'':t.dataset.menu;else if('play' in t.dataset)st.playing=!st.playing;else st.pop=!st.pop;draw()});
+for(const [k,names] of [['look',['Light','Dark']],['os',['Mac Dock','Windows taskbar']],['tray',Object.keys(TRAY)]])document.getElementById(k).append(...names.map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.dataset.k=k;b.onclick=()=>{st[k]=n;if(k==='tray')st.pop=true;draw()};return b}));
+draw();
+</script>
+</body></html>

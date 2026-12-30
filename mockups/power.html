@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Startup and shutdown</title>
+<style>
+  :root { --page:#eceef0; --text:#1c2025; --panel:#fff; --edge:#d3d7dc; --desk:#c9d0d8; color-scheme:light }
+  @media (prefers-color-scheme:dark) { :root { --page:#1b1d21; --text:#eef0f3; --panel:#26292e; --edge:#3a3e45; --desk:#33383f; color-scheme:dark } }
+  * { box-sizing:border-box }
+  body { margin:0; padding:32px 24px 48px; background:var(--page); color:var(--text); font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif }
+  main { max-width:1060px; margin:auto; display:grid; grid-template-columns:minmax(0,460px) minmax(0,1fr); gap:40px; align-items:start } @media (max-width:860px) { main { grid-template-columns:minmax(0,1fr) } }
+  h1 { font-size:30px; line-height:1.2; margin:0 0 8px; letter-spacing:-.02em } h2 { font-size:17px; margin:24px 0 8px } p { margin:0; max-width:60ch }
+  .desk { background:var(--desk); border-radius:14px; height:770px; display:grid; place-items:center }
+  .set { display:flex; flex-wrap:wrap; gap:8px } .choice { display:grid; gap:8px }
+  aside button { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--edge); border-radius:8px; padding:6px 13px; cursor:pointer; text-align:left } .choice b { display:block } .choice span { font-size:15px; opacity:.85 }
+  aside button[aria-pressed=true] { background:#2f6fb5; border-color:#2f6fb5; color:#fff } label { display:flex; gap:9px; align-items:center; margin-top:14px } input { width:19px; height:19px; accent-color:#2f6fb5 } :focus-visible { outline:3px solid #2f6fb5; outline-offset:2px }
+  .win { position:relative; width:360px; height:706px; border-radius:34px; overflow:hidden; user-select:none; color:var(--ink); background:linear-gradient(112deg,var(--sh1),transparent 30%,var(--sh2) 60%,var(--sh3)),var(--color); box-shadow:inset 0 1px #ffffff80,inset 0 0 0 1px #00000026,0 20px 44px #0006 }
+  .screen { position:absolute; left:17px; top:30px; width:326px; height:262px; border-radius:14px; background:var(--bezel); padding:5px } .inner { position:relative; height:100%; border-radius:9px; overflow:hidden; background:#050607 } .inner>* { position:absolute; inset:0 }
+  .menu { background:var(--screen) } .head { height:28px; display:grid; place-items:center; font-weight:700; background:linear-gradient(var(--h1),var(--h2)) } .menu div+div { height:30px; padding:0 12px; display:flex; align-items:center; font-weight:700 } .menu .on { background:linear-gradient(var(--sel1),var(--sel2)); color:#fff }
+  .logo { display:grid; place-items:center; color:#eef0f3 } .logo svg { width:74px }
+  .wheel { position:absolute; left:26px; top:344px; width:308px; height:308px; border-radius:50%; background:linear-gradient(var(--w1),var(--w2)); box-shadow:0 0 0 1px var(--we); color:var(--wl); font-weight:700 } .wheel>* { position:absolute; transform:translate(-50%,-50%) } .wheel svg { height:15px; width:32px; fill:currentColor } .hub { width:35%; height:35%; left:50%; top:50%; border-radius:50%; background:linear-gradient(var(--c1),var(--c2)),var(--color); box-shadow:0 0 0 1px var(--we) }
+  .ring { position:absolute; left:16px; top:334px; width:328px; height:328px; fill:none; stroke:#7cc4ff; stroke-width:5; stroke-linecap:round; transform:rotate(-90deg); filter:drop-shadow(0 0 7px #5ab2ff) }
+  .back { position:absolute; inset:0; display:grid; place-items:center; transform:scaleX(-1); font-weight:700; font-size:24px; background:linear-gradient(100deg,#8e959c,#f4f6f8 24%,#aab1b8 46%,#e9edf0 62%,#90979e 84%,#c9cfd4); color:#5d646c } .dark .back { background:linear-gradient(100deg,#3c4147,#8b9299 24%,#4b5157 46%,#7b8289 62%,#373c41 84%,#5b6167); color:#23272b }
+  .light { --screen:#fff; --ink:#15181c; --bezel:#101214; --h1:#fff; --h2:#d4d9de; --sel1:#4e9ae0; --sel2:#2468be; --w1:#fdfdfd; --w2:#e9ebed; --wl:#6a727a; --we:#00000014; --c1:#0000001a; --c2:#ffffff38; --sh1:#ffffff47; --sh2:#00000014; --sh3:#ffffff33 }
+  .dark { --screen:#101316; --ink:#eef0f3; --bezel:#000; --h1:#3c4148; --h2:#24282d; --sel1:#3b86cf; --sel2:#1f5da6; --w1:#30343a; --w2:#202327; --wl:#bcc4cd; --we:#ffffff14; --c1:#ffffff0d; --c2:#ffffff29; --sh1:#ffffff21; --sh2:#0000002e; --sh3:#ffffff12 }
+</style>
+</head>
+<body><main>
+  <div class="desk"><div class="win" id="win">
+    <div class="screen"><div class="inner"><div class="logo" id="logo"><svg viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="24" fill="none" stroke="currentColor" stroke-width="20"/><circle cx="37" cy="37" r="7.500" fill="currentColor"/></svg></div><div class="menu" id="menu"><div class="head">Clickwheel</div><div class="on">Music</div><div>Shuffle Songs</div><div>Settings</div><div>Now Playing</div></div></div></div>
+    <div class="wheel"><span style="left:50%;top:13%">MENU</span><span style="left:14%;top:50%"><svg viewBox="0 0 20 10"><path d="M18 0 9 5 18 10ZM9 0 0 5 9 10Z"/></svg></span><span style="left:86%;top:50%"><svg viewBox="0 0 20 10"><path d="M0 0 9 5 0 10ZM9 0 18 5 9 10Z"/></svg></span><span style="left:50%;top:87%"><svg viewBox="0 0 22 10"><path d="M0 0 9 5 0 10ZM12 0h3v10h-3zM18 0h3v10h-3z"/></svg></span><div class="hub"></div></div>
+    <svg class="ring" id="ring" viewBox="0 0 328 328" aria-hidden="true"><circle cx="164" cy="164" r="157" pathLength="100"/></svg><div class="back" id="back" aria-hidden="true">Clickwheel</div>
+  </div></div>
+  <aside>
+    <h1>Startup and shutdown</h1>
+    <p>Pick one of each. They play when you choose them.</p>
+    <h2>Startup</h2><div class="choice" id="up"></div>
+    <h2>Shutdown</h2><div class="choice" id="down"></div>
+    <label><input type="checkbox" id="slow"> Slow motion</label>
+    <h2>Color and look</h2><div class="set" id="color"></div><div class="set" id="mode" style="margin-top:8px"></div>
+  </aside>
+</main>
+<script>
+const $=i=>document.getElementById(i),clamp=x=>Math.max(0,Math.min(1,x)),part=(t,a,b)=>clamp((t-a)/(b-a)),ease=x=>x<.5?4*x**3:1-(-2*x+2)**3/2,out=x=>1-(1-x)**3;
+const COLORS={Blue:['#4a9ccc','#1d4a66'],Green:['#8fbf4d','#3d5a22'],Pink:['#e0709c','#6d2c48'],Silver:['#c3c7cb','#3f444a'],Orange:['#ee8b3a','#7d4316'],Black:['#33363b','#17181a']};
+const REST={see:1,size:1,turn:0,logo:0,menu:1,slide:0,ring:0,glow:0};
+/* Each step gets the time from 0 to 1 and says what differs from the player at rest. */
+const UP=[
+  ['wake','1. Wakes up','The display lights up with a small wheel, then the menu slides in. Closest to a real iPod.',1700,t=>({see:part(t,0,.12),size:.96+.04*out(part(t,0,.15)),logo:part(t,.14,.3)*(1-part(t,.7,.8)),menu:part(t,.7,.72),slide:1-ease(part(t,.7,1))})],
+  ['ring','2. Light around the wheel','A light runs once around the wheel. When it meets itself, the display comes on.',1500,t=>({see:part(t,0,.12),ring:ease(part(t,.1,.66)),glow:1-part(t,.74,1),menu:out(part(t,.66,.84))})],
+  ['turn','3. Turns to face you','You see the steel back first. The player turns around and the display comes on. Matches the tall and square animation.',1300,t=>({see:part(t,0,.15),size:.8+.2*out(part(t,0,.62)),turn:180+180*ease(part(t,.16,.7)),menu:part(t,.7,1)})],
+  ['both','4. Wakes up with the light (1 and 2)','The small wheel lights up in the display while the light runs around the real one. When the light meets itself, the menu slides in.',1900,t=>({see:part(t,0,.1),size:.96+.04*out(part(t,0,.14)),logo:part(t,.1,.24)*(1-part(t,.68,.76)),ring:ease(part(t,.12,.68)),glow:1-part(t,.76,1),menu:part(t,.7,.72),slide:1-ease(part(t,.7,.96))})],
+];
+const DOWN=[
+  ['sleep','1. Goes to sleep','The display goes dark, then the player fades.',700,t=>({menu:1-part(t,0,.4),see:1-part(t,.5,1),size:1-.04*ease(part(t,.5,1))})],
+  ['ring','2. Light runs back','The display goes dark and the light runs back around the wheel until it is gone.',900,t=>({menu:1-part(t,0,.2),ring:1-ease(part(t,.12,.78)),glow:part(t,0,.12),see:1-part(t,.76,1)})],
+  ['turn','3. Turns away','The player turns its steel back to you and shrinks away.',850,t=>({menu:1-part(t,0,.25),turn:180*ease(part(t,0,.62)),size:1-.25*ease(part(t,.5,1)),see:1-part(t,.68,1)})],
+  ['both','4. Goes to sleep with the light (1 and 2)','The menu slides away and the small wheel shows. The light runs back around the wheel, then the player fades.',1300,t=>({slide:ease(part(t,0,.24)),menu:1-part(t,.22,.24),logo:part(t,.16,.28)*(1-part(t,.6,.74)),glow:part(t,0,.12),ring:1-ease(part(t,.2,.74)),see:1-part(t,.76,1),size:1-.04*ease(part(t,.76,1))})],
+];
+const q=new URLSearchParams(location.search),st={up:'both',down:'both',color:'Blue',mode:matchMedia('(prefers-color-scheme:dark)').matches?'Dark':'Light'};for(const k in st)if(q.has(k))st[k]=q.get(k);
+const win=$('win');
+function show(change){
+  const s={...REST,...change},a=((s.turn%360)+360)%360,rad=s.turn*Math.PI/180;
+  win.style.opacity=s.see; win.style.transform=`perspective(1900px) rotateY(${s.turn}deg) scale(${s.size*(1-.1*Math.abs(Math.sin(rad)))})`; $('back').style.visibility=a>90&&a<270?'visible':'hidden';
+  $('logo').style.opacity=s.logo; $('menu').style.opacity=s.menu; $('menu').style.transform=`translateX(${s.slide*100}%)`;
+  $('ring').style.opacity=s.glow; $('ring').style.strokeDasharray=`${s.ring*100} 200`; $('ring').style.visibility=s.ring<.002?'hidden':'visible';
+}
+let run=0;
+function play([, , ,ms,step],after){const me=++run,long=$('slow').checked?4:1;let t0;requestAnimationFrame(function f(now){if(me!==run)return;t0??=now;const t=clamp((now-t0)/(ms*long));show(step(t));if(t<1)requestAnimationFrame(f);else after?.(me)})}
+/* After a shutdown, start again so the player is there for the next try. */
+const start=()=>play(UP.find(x=>x[0]===st.up)),stop=()=>play(DOWN.find(x=>x[0]===st.down),me=>setTimeout(()=>me===run&&start(),900));
+function draw(){const d=+(st.mode==='Dark');win.className=`win ${st.mode.toLowerCase()}`;win.style.setProperty('--color',COLORS[st.color][d]);document.querySelectorAll('aside [data-k]').forEach(b=>b.setAttribute('aria-pressed',st[b.dataset.k]===b.dataset.v))}
+const add=(k,items,html)=>$(k).append(...items.map(i=>{const b=document.createElement('button');b.type='button';b.dataset.k=k;b.dataset.v=Array.isArray(i)?i[0]:i;b.innerHTML=html(i);b.onclick=()=>{st[k]=b.dataset.v;draw();if(k==='up')start();if(k==='down')stop()};return b}));
+const two=i=>`<b>${i[1]}</b><span>${i[2]}</span>`;add('up',UP,two);add('down',DOWN,two);add('color',Object.keys(COLORS),i=>i);add('mode',['Light','Dark'],i=>i);draw();
+if(q.has('at'))show((q.get('go')==='down'?DOWN:UP).find(x=>x[0]===st[q.get('go')||'up'])[4](+q.get('at')));else start();
+</script>
+</body></html>

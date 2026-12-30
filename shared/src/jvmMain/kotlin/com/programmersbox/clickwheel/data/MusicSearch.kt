@@ -33,6 +33,12 @@ fun wholeComputer(): List<File> = when {
   else -> listOf("/home", "/media", "/run/media", "/mnt").map(::File)
 }
 
+/** Goes by the name only. */
+fun isAudio(file: Path): Boolean {
+  val name = file.fileName.toString()
+  return !name.startsWith('.') && name.substringAfterLast('.', "").lowercase() in TYPES
+}
+
 /** Finds the audio files below [roots]. Folders that cannot be read are passed over. */
 fun findMusic(roots: List<File>): Set<File> {
   val found = mutableSetOf<File>()
@@ -42,10 +48,7 @@ fun findMusic(roots: List<File>): Set<File> {
         if (folder == root.toPath() || worthSearching(folder)) FileVisitResult.CONTINUE else FileVisitResult.SKIP_SUBTREE
 
       override fun visitFile(file: Path, attributes: BasicFileAttributes): FileVisitResult {
-        val name = file.fileName.toString()
-        if (attributes.isRegularFile && !name.startsWith('.') && name.substringAfterLast('.', "").lowercase() in TYPES) {
-          found += file.toFile()
-        }
+        if (attributes.isRegularFile && isAudio(file)) found += file.toFile()
         return FileVisitResult.CONTINUE
       }
 

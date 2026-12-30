@@ -14,6 +14,7 @@ import com.programmersbox.clickwheel.model.Settings
 import com.programmersbox.clickwheel.model.Song
 import com.programmersbox.clickwheel.model.ThemeColor
 import com.programmersbox.clickwheel.nav.Route
+import com.programmersbox.clickwheel.ui.Power
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -34,6 +35,9 @@ class IpodViewModel(val device: Device) : ViewModel() {
   /** Null until saved settings are read, so the wrong color never flashes. */
   var settings by mutableStateOf<Settings?>(null)
     private set
+
+  /** Kept here so that turning the phone does not start the player again. */
+  val power = Power()
 
   /** Color shown while browsing the Theme page, before it is chosen. */
   var previewTheme by mutableStateOf<ThemeColor?>(null)

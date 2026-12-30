@@ -52,6 +52,8 @@ kotlin {
       implementation(libs.javacpp)
       implementation(libs.ffmpeg)
       implementation(libs.nucleus.media.control)
+      implementation(libs.nucleus.fs.watcher)
+      implementation(libs.nucleus.system.info)
       // JavaCV lists every camera and vision library it supports; only its FFmpeg part is used.
       implementation(libs.javacv.get().toString()) { isTransitive = false }
     }

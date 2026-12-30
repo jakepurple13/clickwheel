@@ -85,3 +85,8 @@ The app is now one Compose Multiplatform code base. `shared` holds the player, s
 - The desktop window cannot be resized by hand. Arrow keys or the mouse wheel turn the wheel, Enter selects, Esc goes back, Space plays or pauses.
 - The iOS back swipe is off, because it would interrupt the wheel.
 - Each desktop installer must be built on its own system: `./gradlew :desktopApp:packageDmg`, `packageMsi` or `packageDeb`.
+- Startup and shutdown use option 4 in `mockups/power.html`: a light runs around the wheel, then the menu slides in, and the other way around when stopping. The square player shows a small wheel for it. Phones only play the start, when the app starts fresh. Any press skips it.
+- Closing the desktop window hides it and the music plays on. The icon by the clock opens a small player (option B in `mockups/desktop-extras.html`) and has a menu to quit. Mac also has a menu bar and Dock menu, Windows has taskbar buttons. macOS allows no check marks in a Dock menu, so shuffle is a "Turn Shuffle On" item there.
+- Nucleus does not report a click on the Dock icon while the window is closed, so `MacApp.kt` asks macOS for it directly.
+- Opening the desktop app twice shows the window that is already there. This only applies to the installed app.
+- Android ships a baseline and a startup profile, made by the `benchmark` module, which also measures startup and scrolling with and without them.

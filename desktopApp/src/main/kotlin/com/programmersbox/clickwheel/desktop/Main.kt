@@ -12,11 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +46,7 @@ import com.programmersbox.clickwheel.ui.SquarePlayer
 import com.programmersbox.clickwheel.ui.isDarkBody
 import com.programmersbox.clickwheel.wheel.WheelButton
 import dev.nucleusframework.application.DecoratedWindow
-import dev.nucleusframework.application.NucleusWindow
+import dev.nucleusframework.application.SingleInstanceRestoreEffect
 import dev.nucleusframework.application.nucleusApplication
 import dev.nucleusframework.window.WindowDoubleClickAction
 import dev.nucleusframework.window.windowDragArea
@@ -57,48 +55,65 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private val TallPlayer = DpSize(SquarePlayer.width, 706.dp)
 
+/** Set by the launcher that jpackage builds, so not when run from Gradle. */
+private val isInstalled = System.getProperty("jpackage.app-path") != null
+
+/** A player with its own data folder may run beside the normal one. Otherwise opening it again shows the open one. */
+private val hasOwnData = System.getenv("CLICKWHEEL_DATA") != null
+
 /** The window is see-through and has no frame, so only the player itself shows. */
-fun main() = nucleusApplication {
+fun main(args: Array<String>) = nucleusApplication(args, enableSingleInstance = isInstalled && !hasOwnData) {
   val desktop = remember { DesktopDevice() }
   val icon = remember {
     val bytes = DesktopDevice::class.java.getResourceAsStream("/icon.png")!!.readBytes()
     BitmapPainter(bytes.decodeToImageBitmap())
   }
-  var state by remember { mutableStateOf<IpodState?>(null) }
-  val quit = {
-    desktop.close()
-    exitApplication()
-  }
+  val shell = remember { Shell(desktop, ::exitApplication) }
   val size = rememberWindowState(size = TallPlayer, position = WindowPosition(Alignment.Center))
   DecoratedWindow(
-    onCloseRequest = quit,
+    onCloseRequest = { if (isQuitting) shell.leave() else shell.close() },
     state = size,
+    visible = shell.visible,
     title = "Clickwheel",
     icon = icon,
     resizable = false,
     maximizable = false,
     undecorated = true,
     transparent = true,
-    alwaysOnTop = state?.vm?.settings?.keepOnTop == true,
+    alwaysOnTop = shell.settings?.keepOnTop == true,
     // Wayland does not let a window keep itself on top.
     forceX11 = true,
-    onPreviewKeyEvent = { event -> state?.let { handleKey(it, event, quit) } ?: false },
+    onPreviewKeyEvent = { event -> shell.ipod?.let { handleKey(it, event) } ?: false },
   ) {
     val vm = viewModel { IpodViewModel(desktop.device) }
     val ipod = rememberIpodState(vm)
     val window = nucleusWindow
-    SideEffect { state = ipod }
-    LaunchedEffect(window) {
-      desktop.onWindowRequest(show = { window.setMinimized(false); window.toFront() }, quit = quit)
+    val frames = rememberCoroutineScope()
+    LaunchedEffect(ipod, window) {
+      shell.attach(ipod, window, frames)
+      desktop.onWindowRequest(show = shell::open, quit = shell::quit)
+      if (ButtonStyle.current == ButtonStyle.Mac) MacApp.onReopen(shell::open)
+      snapshotFlow { vm.settings }.first { it != null }
+      shell.turnOn()
     }
     val focused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(focused) { if (focused) desktop.checkForMusic() }
-    Player(ipod, size, window, quit)
+    Player(ipod, size, shell)
+  }
+  SingleInstanceRestoreEffect(shell::open)
+  TrayPlayer(shell)
+  when (ButtonStyle.current) {
+    ButtonStyle.Mac -> {
+      MacMenuBar(shell)
+      DockMenu(shell)
+    }
+    ButtonStyle.Windows -> TaskbarButtons(shell)
+    ButtonStyle.Linux -> Unit
   }
 }
 
 @Composable
-private fun Player(state: IpodState, size: WindowState, window: NucleusWindow, onClose: () -> Unit) {
+private fun Player(state: IpodState, size: WindowState, shell: Shell) {
   val pointer = remember { MutableInteractionSource() }
   val hovered by pointer.collectIsHoveredAsState()
   val buttons by animateFloatAsState(if (hovered) 1f else 0f, tween(180), label = "buttons")
@@ -106,7 +121,7 @@ private fun Player(state: IpodState, size: WindowState, window: NucleusWindow, o
   val dark = if (settings.appearance == Appearance.System) isSystemInDarkTheme() else settings.appearance == Appearance.Dark
   val darkBody = (state.vm.previewTheme ?: settings.theme).isDarkBody(dark)
 
-  val shape = remember { PlayerShape(settings.square) }
+  val shape = remember { PlayerShape(settings.square).also { shell.shape = it } }
   val room = LocalWindowInfo.current
   LaunchedEffect(settings.square) {
     if (settings.square) {
@@ -125,7 +140,7 @@ private fun Player(state: IpodState, size: WindowState, window: NucleusWindow, o
     Modifier
       .wrapContentSize(Alignment.TopStart, unbounded = true)
       .size(TallPlayer)
-      .turning(shape)
+      .turning(shape, state.vm.power)
       .hoverable(pointer)
       .edgeLight(shape, darkBody),
   ) {
@@ -135,9 +150,9 @@ private fun Player(state: IpodState, size: WindowState, window: NucleusWindow, o
       style,
       ink = inkOn(darkBody),
       square = shape.square,
-      onMinimize = { window.setMinimized(true) },
-      onResize = { if (!shape.turning) state.vm.update { it.copy(square = !it.square) } },
-      onClose = onClose,
+      onMinimize = { shell.window?.setMinimized(true) },
+      onResize = shell::toggleSquare,
+      onClose = shell::close,
       modifier = Modifier
         .align(if (style == ButtonStyle.Mac) Alignment.TopStart else Alignment.TopEnd)
         .padding(horizontal = 20.dp, vertical = 5.dp)
@@ -159,8 +174,10 @@ private fun Player(state: IpodState, size: WindowState, window: NucleusWindow, o
 
 private fun inkOn(darkBody: Boolean) = Color(if (darkBody) 0xFFF3F5F7 else 0xFF15181C)
 
-private fun handleKey(state: IpodState, event: KeyEvent, onClose: () -> Unit): Boolean {
-  if (event.type != KeyEventType.KeyDown) return false
+private fun handleKey(state: IpodState, event: KeyEvent): Boolean {
+  // Together with Command these keys belong to the menus.
+  if (event.type != KeyEventType.KeyDown || event.isMetaPressed) return false
+  state.vm.power.skipStart()
   when (event.key) {
     Key.DirectionDown -> state.scroll(1, 0f)
     Key.DirectionUp -> state.scroll(-1, 0f)
@@ -169,7 +186,6 @@ private fun handleKey(state: IpodState, event: KeyEvent, onClose: () -> Unit): B
     Key.Spacebar -> state.press(WheelButton.PlayPause)
     Key.DirectionRight -> state.press(WheelButton.Next)
     Key.DirectionLeft -> state.press(WheelButton.Previous)
-    Key.W -> if (event.isMetaPressed) onClose() else return false
     else -> return false
   }
   return true

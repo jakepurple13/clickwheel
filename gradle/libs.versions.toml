@@ -1,13 +1,18 @@
 [versions]
 androidGradlePlugin = "9.5.3"
 androidxActivity = "1.13.1"
+androidxBenchmark = "1.5.0"
 androidxCore = "1.20.0"
+androidxTestJunit = "1.3.0"
+profileInstaller = "1.4.1"
+uiautomator = "2.4.1"
 compose = "1.13.0"
 coroutines = "1.11.0"
 datastore = "1.3.0"
 ffmpeg = "8.1.2-1.5.14"
 nucleus = "3.0.9"
 javacv = "1.5.14"
+jna = "5.19.1"
 kotlin = "2.5.0"
 lifecycle = "2.11.0"
 media3 = "1.11.2"
@@ -16,6 +21,10 @@ serialization = "1.13.0"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivity" }
+androidx-benchmark-macro = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "androidxBenchmark" }
+androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileInstaller" }
+androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestJunit" }
+androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
 compose-animation = { module = "org.jetbrains.compose.animation:animation", version.ref = "compose" }
 compose-desktop = { module = "org.jetbrains.compose.desktop:desktop", version.ref = "compose" }
@@ -27,6 +36,13 @@ datastore-preferences-android = { module = "androidx.datastore:datastore-prefere
 javacpp = { module = "org.bytedeco:javacpp", version.ref = "javacv" }
 javacv = { module = "org.bytedeco:javacv", version.ref = "javacv" }
 nucleus-application = { module = "dev.nucleusframework:nucleus.nucleus-application", version.ref = "nucleus" }
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+nucleus-launcher-macos = { module = "dev.nucleusframework:nucleus.launcher-macos", version.ref = "nucleus" }
+nucleus-launcher-windows = { module = "dev.nucleusframework:nucleus.launcher-windows", version.ref = "nucleus" }
+nucleus-menu-macos = { module = "dev.nucleusframework:nucleus.menu-macos", version.ref = "nucleus" }
+nucleus-tray-app = { module = "dev.nucleusframework:nucleus.tray-app", version.ref = "nucleus" }
+nucleus-fs-watcher = { module = "dev.nucleusframework:nucleus.fs-watcher", version.ref = "nucleus" }
+nucleus-system-info = { module = "dev.nucleusframework:nucleus.system-info", version.ref = "nucleus" }
 nucleus-media-control = { module = "dev.nucleusframework:nucleus.media-control", version.ref = "nucleus" }
 ffmpeg = { module = "org.bytedeco:ffmpeg", version.ref = "ffmpeg" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -40,6 +56,8 @@ navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui",
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
+android-test = { id = "com.android.test", version.ref = "androidGradlePlugin" }
+androidx-baselineprofile = { id = "androidx.baselineprofile", version.ref = "androidxBenchmark" }
 android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "androidGradlePlugin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose" }

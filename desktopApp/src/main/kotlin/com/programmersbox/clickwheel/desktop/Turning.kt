@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import com.programmersbox.clickwheel.ui.PlayerShape
+import com.programmersbox.clickwheel.ui.Power
 import com.programmersbox.clickwheel.ui.SquarePlayer
 import kotlin.math.PI
 import kotlin.math.abs
@@ -39,17 +40,18 @@ private fun Density.corner(shape: PlayerShape) = lerp(34.dp, 40.dp, shape.square
 /** The height of the player now, out of its [tall] one. */
 private fun Density.height(shape: PlayerShape, tall: Float) = tall + (SquarePlayer.height.toPx() - tall) * shape.squareness
 
-/** Cuts the player to its shape and turns it around its upright middle. */
-fun Modifier.turning(shape: PlayerShape) = graphicsLayer {
+/** Cuts the player to its shape, turns it around its upright middle, and fades it as it starts or stops. */
+fun Modifier.turning(shape: PlayerShape, power: Power) = graphicsLayer {
   val player = Size(size.width, height(shape, size.height))
   val corner = CornerRadius(corner(shape))
   clip = true
+  alpha = power.see
   this.shape = GenericShape { _, _ -> addRoundRect(RoundRect(0f, 0f, player.width, player.height, corner)) }
   rotationY = shape.angle
   cameraDistance = 26f * density
   transformOrigin = TransformOrigin(0.5f, player.height / 2 / size.height)
   // The near edge looks bigger while turning. Move back a little, so it stays inside the window.
-  scaleX = 1 - 0.1f * abs(sin(shape.angle * PI.toFloat() / 180))
+  scaleX = (1 - 0.1f * abs(sin(shape.angle * PI.toFloat() / 180))) * power.size
   scaleY = scaleX
 }
 

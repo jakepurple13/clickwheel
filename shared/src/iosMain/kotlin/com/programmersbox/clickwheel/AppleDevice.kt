@@ -1,6 +1,7 @@
 package com.programmersbox.clickwheel
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -53,10 +54,12 @@ private class AppVolume(private val engine: ApplePlayer) : VolumeControl {
  *
  * @param onBars receives whether to hide the status bar, and whether its icons sit on a dark body.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Suppress("FunctionName", "unused") // Called from Swift.
 fun MainViewController(onBars: (hidden: Boolean, dark: Boolean) -> Unit): UIViewController {
   onSystemBars = onBars
-  return ComposeUIViewController {
+  // An opaque view flashes white before the first frame. This one shows the black behind it.
+  return ComposeUIViewController(configure = { opaque = false }) {
     val vm = viewModel { IpodViewModel(appleDevice()) }
     // The wheel reaches the screen edge, where a back swipe would interrupt scrolling. An owner of its own
     // keeps the screens from listening for that swipe, and MENU goes back instead.

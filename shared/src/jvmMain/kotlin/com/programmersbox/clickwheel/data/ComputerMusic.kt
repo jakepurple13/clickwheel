@@ -5,20 +5,27 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import com.programmersbox.clickwheel.MusicSource
 import com.programmersbox.clickwheel.model.Song
 import dev.nucleusframework.core.runtime.NucleusUiThread
+import dev.nucleusframework.fswatcher.FsWatchEvent
+import dev.nucleusframework.fswatcher.FsWatchException
+import dev.nucleusframework.fswatcher.FsWatcher
+import dev.nucleusframework.fswatcher.FsWatchers
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.File
 import java.io.IOException
+import java.nio.file.Path
 import javax.imageio.ImageIO
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -47,6 +54,7 @@ class ComputerMusic(private val roots: List<File>, private val musicFolder: File
   private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private var onChange = {}
   private var searchedAt: TimeMark? = null
+  private var watcher: FsWatcher? = null
 
   /** Files from the latest full search, or from the last run of the app until that is done. */
   @Volatile private var found: Set<File> = index.paths.map(::File).toSet()
@@ -164,6 +172,21 @@ class ComputerMusic(private val roots: List<File>, private val musicFolder: File
 
   override fun watch(onChange: () -> Unit) {
     this.onChange = onChange
+    if (watcher == null) watcher = watchMusicFolder()
+  }
+
+  /** Notices new songs right away. Elsewhere they are found by the next search. */
+  private fun watchMusicFolder(): FsWatcher? = try {
+    if (!musicFolder.isDirectory || !FsWatchers.isSupported()) null
+    else FsWatchers.create().also { watcher ->
+      // Start listening before watching, so no early change is missed.
+      background.launch(start = CoroutineStart.UNDISPATCHED) {
+        watcher.events.filter { it.mayChangeSongs() }.collect { NucleusUiThread.post { onChange() } }
+      }
+      watcher.watch(musicFolder.toPath())
+    }
+  } catch (_: FsWatchException) {
+    null
   }
 
   /** Looks for added or removed files. */
@@ -171,11 +194,24 @@ class ComputerMusic(private val roots: List<File>, private val musicFolder: File
 
   override fun close() {
     onChange = {}
+    watcher?.close()
     background.cancel()
   }
 
   private companion object {
     const val SHORTEST_SONG_MS = 30_000
     val SEARCH_EVERY = 10.minutes
+  }
+}
+
+/** Leaves out changes to other files, such as the notes Finder keeps in every folder. */
+private fun FsWatchEvent.mayChangeSongs(): Boolean {
+  fun matters(path: Path, folder: Boolean?) = folder != false || isAudio(path)
+  return when (this) {
+    is FsWatchEvent.Created -> matters(path, isDirectory)
+    is FsWatchEvent.Modified -> isDirectory != true && isAudio(path)
+    is FsWatchEvent.Removed -> matters(path, isDirectory)
+    is FsWatchEvent.Moved -> matters(from, isDirectory) || matters(to, isDirectory)
+    else -> true
   }
 }

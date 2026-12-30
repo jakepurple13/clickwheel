@@ -18,6 +18,7 @@ A music player for the songs you already have, with a click wheel you turn with 
 - **Two styles**: Simple, or Classic with covers beside the menus and Cover Flow.
 - **Square player** when there is little room, such as in split screen: big buttons to touch, and the cover fills the display.
 - **Plays in the background**, with lock screen controls on Android and iPhone, and media keys and Now Playing on a computer.
+- **Starts and stops like a real player**: a light runs around the wheel, then the menu slides in. Closing the window on a computer plays it backwards.
 - **Private**: no account, no ads, no streaming.
 
 <p>
@@ -55,6 +56,17 @@ The player has no window frame. Drag it by its metal body, and point at it to se
 - **Change shape**, which turns the player around into a small square one without a wheel, and back.
 - **Pin**, on the other side, which keeps it above other windows.
 
+Closing the window does not stop the music. Clickwheel stays in the menu bar (Mac) or by the clock (Windows, Linux):
+
+- **Click its icon** for a small player. Click the cover there to bring the window back.
+- **Right-click it** for a menu, which also quits Clickwheel.
+
+On a Mac there are also menus at the top of the screen, with shortcuts such as Command-1 for Now Playing, and controls in the menu of the Dock icon. On Windows the taskbar preview has previous, play and next. On Linux with GNOME, the icon only shows with an extension for tray icons; opening Clickwheel again always brings the window back.
+
+<p>
+  <img src="docs/images/desktop-mini-player.png" width="45%" alt="The small player in the menu bar">
+</p>
+
 <p>
   <img src="docs/images/desktop-square-home.png" width="30%" alt="Home on the square player">
   <img src="docs/images/desktop-square-playing.png" width="30%" alt="Now Playing on the square player">
@@ -91,6 +103,22 @@ Open `iosApp/Clickwheel.xcodeproj` in Xcode, choose a simulator and press Run. F
 ./gradlew :shared:jvmTest :shared:testAndroidHostTest :shared:iosSimulatorArm64Test
 ```
 
+**Startup speed on Android**
+
+The app ships with a list of the code it uses most, so Android can compile it at install time. After larger changes, make a new list with an emulator or phone that has a few songs on it:
+
+```sh
+./gradlew :app:generateBaselineProfile
+```
+
+To measure what it is worth, connect one phone and run:
+
+```sh
+./gradlew :benchmark:connectedBenchmarkReleaseAndroidTest
+```
+
+Both use a separate copy of the app, so the settings of the real one stay as they are.
+
 ## What has been tested
 
 Android phones, the iPhone simulator, and a Mac. The Windows and Linux versions, a real iPhone, its lock screen controls, and playing from its Music library have not been tried yet.
@@ -101,6 +129,7 @@ Android phones, the iPhone simulator, and a Mac. The Windows and Linux versions,
 |---|---|
 | `shared` | Screens, wheel, menus, queue, and the player for each platform |
 | `app` | Android app |
+| `benchmark` | Startup and scrolling measurements, and the generator for the Android profiles |
 | `iosApp` | Xcode project |
 | `desktopApp` | Mac, Windows and Linux app |
 | `docs`, `mockups` | Design notes and early mockups |

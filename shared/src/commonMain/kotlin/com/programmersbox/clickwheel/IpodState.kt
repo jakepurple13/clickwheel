@@ -169,6 +169,24 @@ class IpodState(
     open(route)
   }
 
+  /** Opens a screen from outside the player, such as a menu, with only Home below it. */
+  fun jumpTo(route: Route) {
+    if (route == top) return
+    home()
+    if (route != Route.Main) go(route)
+  }
+
+  /** Plays everything in a new order, without the dealt cards. */
+  fun shuffleAll() {
+    val songs = vm.library?.songs.orEmpty()
+    if (songs.isEmpty()) return
+    vm.update { it.copy(shuffle = true) }
+    vm.player.play(songs, songs.indices.random())
+  }
+
+  /** Play or pause. With nothing chosen yet, plays everything shuffled. */
+  fun playOrShuffle() = if (vm.player.now.songId == null) shuffleAll() else vm.player.togglePlaying()
+
   /** Starts the shuffled queue and swaps the dealt cards for Now Playing. */
   fun finishDeal(songId: Long) {
     if (top != Route.Deal(songId)) return

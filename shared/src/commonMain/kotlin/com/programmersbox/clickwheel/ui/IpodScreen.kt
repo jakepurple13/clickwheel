@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -91,9 +92,16 @@ fun IpodScreen(state: IpodState, window: PlayerShape? = null, topRoom: Dp = 0.dp
   val theme = state.vm.previewTheme ?: settings.theme
   val color = theme.color(dark)
   val palette = animatedPalette(theme, dark)
+  val power = state.vm.power
+  // A window turns itself on and off.
+  if (window == null) LaunchedEffect(power) { power.turnOn() }
 
   BoxWithConstraints(
-    Modifier.fillMaxSize().pointerInput(state, window) {
+    Modifier.fillMaxSize().then(if (window == null) Modifier.turningOn(power) else Modifier).pointerInput(power) {
+      awaitPointerEventScope {
+        while (true) if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) power.skipStart()
+      }
+    }.pointerInput(state, window) {
       // A mouse wheel or trackpad turns the click wheel.
       var pending = 0f
       awaitPointerEventScope {
@@ -159,7 +167,16 @@ fun IpodScreen(state: IpodState, window: PlayerShape? = null, topRoom: Dp = 0.dp
         ) {
           val square = shape.showsSquare
           CompositionLocalProvider(LocalDensity provides scaled(if (square) squareScale else scale)) {
-            if (square) SquareDisplay(state, feedback, if (window != null) PaddingValues() else insets / squareScale) else Display(state)
+            Box(
+              Modifier.fillMaxSize().graphicsLayer {
+                val look = power.look
+                alpha = look.screen
+                translationX = look.slide * size.width
+              },
+            ) {
+              if (square) SquareDisplay(state, feedback, if (window != null) PaddingValues() else insets / squareScale) else Display(state)
+            }
+            if (!power.isOn) SmallWheel(power, lit = square)
           }
         }
         if (!shape.square || shape.turning) CompositionLocalProvider(LocalDensity provides scaled(scale)) {
@@ -179,12 +196,19 @@ fun IpodScreen(state: IpodState, window: PlayerShape? = null, topRoom: Dp = 0.dp
               scaleX = lerp(1f, SmallWheel, shape.wheelShrink)
               scaleY = scaleX
               alpha = shape.wheelAlpha
-            },
+            }.drawBehind { drawLight(power.look, (WheelSize / 2 + 3.dp).toPx()) },
           )
         }
       }
     }
   }
+}
+
+/** Fades the whole player in from black. */
+private fun Modifier.turningOn(power: Power) = drawBehind { if (!power.isOn) drawRect(Color.Black) }.graphicsLayer {
+  alpha = power.see
+  scaleX = power.size
+  scaleY = scaleX
 }
 
 /** Gives the content this place and size, and follows it without recomposing. */
