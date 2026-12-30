@@ -22,7 +22,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: Clickwheel-windows-try
-          path: desktopApp/build/compose/binaries/main/msi/*.msi
+          path: |
+            desktopApp/build/compose/binaries/main/msi/*.msi
+            desktopApp/build/windowsTestPlayer/*.exe
       - run: find desktopApp/build/compose/binaries/main/app -name now-playing.exe | grep .
         shell: bash
       - run: ./gradlew :shared:jvmTest :desktopApp:test
