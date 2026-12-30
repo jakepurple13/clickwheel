@@ -1,5 +1,6 @@
 package com.programmersbox.clickwheel.desktop
 
+import androidx.compose.ui.ImageComposeScene
 import com.programmersbox.clickwheel.playback.DesktopOtherPlayer
 import java.awt.image.BufferedImage
 import java.io.File
@@ -14,6 +15,8 @@ import kotlin.test.fail
 class WindowsOtherPlayerTest {
   @Test fun showsAndControlsAnotherPlayer() {
     val program = System.getProperty("testPlayer") ?: return
+    // Compose can only decode pictures once something is drawn with it.
+    ImageComposeScene(1, 1).close()
     val picture = File.createTempFile("cover", ".png")
     ImageIO.write(BufferedImage(120, 120, BufferedImage.TYPE_INT_RGB), "png", picture)
     val player = ProcessBuilder(program, picture.path).inheritIO().redirectInput(ProcessBuilder.Redirect.PIPE).start()

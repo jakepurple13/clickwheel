@@ -25,28 +25,5 @@ jobs:
           path: desktopApp/build/compose/binaries/main/msi/*.msi
       - run: find desktopApp/build/compose/binaries/main/app -name now-playing.exe | grep .
         shell: bash
-      - name: Look at what the helper says
-        shell: python
-        run: |
-          import subprocess, time, threading, glob, os, re
-          png = glob.glob('docs/images/*.png')[0]
-          b = 'desktopApp/build/'
-          player = subprocess.Popen([b + 'windowsTestPlayer/test-player.exe', os.path.abspath(png)], stdin=subprocess.PIPE)
-          time.sleep(2)
-          helper = subprocess.Popen([b + 'appResources/windows/now-playing.exe'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-          def read():
-              for line in helper.stdout:
-                  t = line.decode('utf-8', 'replace').strip()
-                  print('SAYS', round(time.time() - t0, 2), re.sub(r'("cover":".{12})[^"]*', lambda m: m[1] + '...%d' % len(m[0]), t), flush=True)
-          t0 = time.time()
-          threading.Thread(target=read, daemon=True).start()
-          print('SAYS cover file', os.path.getsize(png), 'bytes')
-          for command in ['', 'toggle', 'seek 100', 'toggle', 'next', 'previous', 'volume 0.5']:
-              time.sleep(3)
-              print('SAYS >', command, flush=True)
-              if command:
-                  helper.stdin.write((command + '\n').encode()); helper.stdin.flush()
-          time.sleep(3); player.stdin.close(); time.sleep(3); helper.stdin.close(); time.sleep(1)
-          print('SAYS helper ended', helper.poll(), 'player ended', player.poll())
       - run: ./gradlew :shared:jvmTest :desktopApp:test
         shell: bash
