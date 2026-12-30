@@ -65,3 +65,19 @@ Look A, streaming, tag editing, equalizer, tablet-specific layout, named playlis
 
 ## Left to the builder
 Package name, module and class structure, dependency versions, exact timings.
+
+## Update 2026-12-30: Android, iOS and desktop
+The app is now one Compose Multiplatform code base. `shared` holds the player, screens and rules; `app` (Android), `iosApp` (Xcode project) and `desktopApp` (Mac, Windows, Linux) are thin shells.
+
+| | Android | iOS | Desktop |
+|---|---|---|---|
+| Songs | MediaStore | The app's folder in the Files app, plus the Music library if allowed | Every playable audio file on the computer |
+| Playback | Media3 | AVPlayer, with lock screen controls | FFmpeg |
+| Volume | The phone's media volume | The app's own, because iOS does not let apps set the phone's | The app's own |
+| Full Screen, Haptics | Yes | Yes | Hidden from Settings |
+
+- The Music library only offers songs that are on the phone and not protected.
+- Desktop searches every user's folders and attached drives. It skips hidden, system, program and network folders, files that exist only in iCloud, and files under 30 seconds outside the Music folder. Results are remembered, and a new search runs in the background.
+- The desktop window has a fixed size. Arrow keys or the mouse wheel turn the wheel, Enter selects, Esc goes back, Space plays or pauses.
+- The iOS back swipe is off, because it would interrupt the wheel.
+- Each desktop installer must be built on its own system: `./gradlew :desktopApp:packageDmg`, `packageMsi` or `packageDeb`.

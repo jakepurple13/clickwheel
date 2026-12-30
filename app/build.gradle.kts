@@ -1,7 +1,6 @@
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
-  alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -47,25 +46,6 @@ kotlin {
 }
 
 dependencies {
-  implementation(platform(libs.androidx.compose.bom))
-  implementation(libs.androidx.core.ktx)
+  implementation(project(":shared"))
   implementation(libs.androidx.activity.compose)
-  implementation(libs.androidx.lifecycle.runtime.compose)
-  implementation(libs.androidx.lifecycle.viewmodel.compose)
-  implementation(libs.androidx.compose.ui)
-  implementation(libs.androidx.compose.foundation)
-  implementation(libs.androidx.compose.animation)
-  implementation(libs.androidx.compose.ui.tooling.preview)
-  debugImplementation(libs.androidx.compose.ui.tooling)
-
-  implementation(libs.androidx.navigation3.ui)
-  implementation(libs.androidx.navigation3.runtime)
-  implementation(libs.serialization.core)
-
-  implementation(libs.media3.exoplayer)
-  implementation(libs.media3.session)
-  implementation(libs.kotlinx.coroutines.guava)
-  implementation(libs.datastore.preferences)
-
-  testImplementation(libs.junit)
 }

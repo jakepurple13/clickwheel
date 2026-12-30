@@ -32,4 +32,6 @@ plugins {
 
 rootProject.name = "Clickwheel"
 
+include(":shared")
 include(":app")
+include(":desktopApp")

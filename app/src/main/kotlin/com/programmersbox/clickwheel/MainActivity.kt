@@ -10,18 +10,20 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.runtime.remember
-import androidx.navigation3.runtime.rememberNavBackStack
-import com.programmersbox.clickwheel.nav.Route
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.programmersbox.clickwheel.data.MUSIC_PERMISSION
 import com.programmersbox.clickwheel.ui.IpodScreen
 
 class MainActivity : ComponentActivity() {
-  private val vm by viewModels<IpodViewModel>()
+  private val vm by viewModels<IpodViewModel> {
+    viewModelFactory { initializer { IpodViewModel(androidDevice(applicationContext)) } }
+  }
 
   private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
     vm.refresh()
     // Android stops showing the dialog after two refusals; only app settings can grant it then.
-    if (!granted && !shouldShowRequestPermissionRationale(IpodViewModel.MUSIC_PERMISSION) && askedBefore) {
+    if (!granted && !shouldShowRequestPermissionRationale(MUSIC_PERMISSION) && askedBefore) {
       startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
     }
     askedBefore = true
@@ -33,11 +35,9 @@ class MainActivity : ComponentActivity() {
     val clear = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
     enableEdgeToEdge(clear, clear)
     askedBefore = savedInstanceState?.getBoolean("asked") ?: false
-    if (savedInstanceState == null && !vm.hasPermission) permission.launch(IpodViewModel.MUSIC_PERMISSION)
+    if (savedInstanceState == null && !vm.hasPermission) permission.launch(MUSIC_PERMISSION)
     setContent {
-      val stack = rememberNavBackStack(Route.Main)
-      val state = remember(stack) { IpodState(vm, stack) { permission.launch(IpodViewModel.MUSIC_PERMISSION) } }
-      IpodScreen(state)
+      IpodScreen(rememberIpodState(vm) { permission.launch(MUSIC_PERMISSION) })
     }
   }
 
