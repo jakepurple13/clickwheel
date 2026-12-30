@@ -107,7 +107,23 @@ jobs:
             21
             17
       - uses: gradle/actions/setup-gradle@v6
+      # Without the same certificate on every version, macOS asks again for access to folders after each update.
+      - name: Get the Mac certificate
+        if: matrix.system == 'mac'
+        env:
+          MAC_KEY: ${{ secrets.MAC_KEY }}
+          MAC_KEY_PASSWORD: ${{ secrets.MAC_KEY_PASSWORD }}
+        run: |
+          if [ -n "$MAC_KEY" ]; then
+            echo "$MAC_KEY" | base64 --decode > "$RUNNER_TEMP/clickwheel-mac.p12"
+            echo "CLICKWHEEL_MAC_KEY=$RUNNER_TEMP/clickwheel-mac.p12" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "::error::A release needs the secrets MAC_KEY and MAC_KEY_PASSWORD."
+            exit 1
+          fi
       - name: Test and package
+        env:
+          CLICKWHEEL_MAC_KEY_PASSWORD: ${{ secrets.MAC_KEY_PASSWORD }}
         run: |
           release=()
           if [ "$GITHUB_REF_TYPE" = tag ]; then release=(-Prelease); fi

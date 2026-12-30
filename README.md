@@ -109,7 +109,7 @@ Open Actions, choose Build, and press Run workflow. It makes an APK, an IPA, and
 - The IPA is not signed. Sign it with your own Apple account before putting it on an iPhone.
 - The Mac app is not notarized, so macOS blocks it the first time. Allow it in System Settings under Privacy & Security.
 - For a release, raise `appVersion` in `gradle.properties` and push a tag with the same number, such as `v1.0.1`. The desktop app looks for a newer release when it starts and every six hours, and downloads it. **Update** in Settings then says Restart, and so do the menus. Builds without a tag do not update themselves.
-- After an update, macOS may ask again for access to your folders, because the app is not signed with an Apple account.
+- The Mac app is signed with a self-made certificate, so macOS remembers which folders it may read after an update. It is in the repository secrets `MAC_KEY`, a `.p12` file encoded with `base64`, and `MAC_KEY_PASSWORD`. On your own Mac, builds use `~/.android/clickwheel-mac.p12`, and its password in `~/.android/clickwheel-mac.properties` as `password=`. Keep a copy of both files: with a new certificate, macOS asks everyone again.
 - The APK is signed with the key in the repository secrets `KEYSTORE`, encoded with `base64`, and `KEYSTORE_PASSWORD`. A release cannot be made without them.
 
 **Tests**

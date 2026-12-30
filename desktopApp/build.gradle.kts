@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -79,6 +80,30 @@ compose.desktop {
         upgradeUuid = "8d0fe778-80c0-448b-bdf6-e86dd42ac6dc"
       }
       linux { iconFile = file("icons/clickwheel.png") }
+    }
+  }
+}
+
+// The same certificate on every build lets macOS remember which folders the app may read.
+if (System.getProperty("os.name").startsWith("Mac")) {
+  val key = System.getenv("CLICKWHEEL_MAC_KEY")?.let(::File) ?: File(System.getProperty("user.home"), ".android/clickwheel-mac.p12")
+  val script = file("sign-mac.sh")
+  val output = layout.buildDirectory.dir("compose/binaries/main").get().asFile
+  val app = output.resolve("app/Clickwheel.app")
+  // The first task makes the app and signs it with the key. The second packs it, and gets the signed app.
+  val signed = mapOf("createDistributableImpl" to key, "packageDmg" to output.resolve("dmg/Clickwheel-$appVersion.dmg"))
+  if (key.isFile) tasks.matching { it.name in signed }.configureEach {
+    val keyOrDmg = signed.getValue(name)
+    inputs.files(script, key)
+    doLast {
+      val password = System.getenv("CLICKWHEEL_MAC_KEY_PASSWORD") ?: Properties().run {
+        key.resolveSibling("clickwheel-mac.properties").inputStream().use(::load)
+        getProperty("password")
+      }
+      val signing = ProcessBuilder(script.path, app.path, keyOrDmg.path).redirectErrorStream(true)
+        .apply { environment()["MAC_KEY_PASSWORD"] = password }.start()
+      val messages = signing.inputStream.bufferedReader().readText()
+      check(signing.waitFor() == 0) { "Could not sign the Mac app: $messages" }
     }
   }
 }
