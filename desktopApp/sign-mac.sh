@@ -27,6 +27,8 @@ security create-keychain -p "$pass" "$keychain"
 security unlock-keychain -p "$pass" "$keychain"
 security import "$2" -k "$keychain" -P "$MAC_KEY_PASSWORD" -T /usr/bin/codesign >/dev/null
 security set-key-partition-list -S apple-tool:,apple: -s -k "$pass" "$keychain" >/dev/null 2>&1
+# codesign on macOS 26 finds only keys in a listed keychain. The list of a real Mac is left alone.
+if [[ -n ${GITHUB_ACTIONS:-} ]]; then security list-keychains -d user -s "$keychain" login.keychain-db; fi
 identity=$(security find-certificate -Z "$keychain" | sed -n 's/^SHA-1 hash: //p' | head -1)
 codesign -d --entitlements - --xml "$app" 2>/dev/null >"$work/entitlements.plist"
 codesign --force --deep --options runtime --entitlements "$work/entitlements.plist" --keychain "$keychain" -s "$identity" "$app"
